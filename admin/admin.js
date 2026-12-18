@@ -149,7 +149,7 @@ async function load() {
 
 async function signOut() {
   try {
-    await api('/api/admin/logout', { method: 'POST', body: {} });
+    await api('/api/admin/session', { method: 'POST', body: {} });
   } catch (error) {
     toast(error.message, { error: true });
   }

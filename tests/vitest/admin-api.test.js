@@ -9,7 +9,6 @@ import publishRoute from '../../api/admin/publish.js';
 import rollbackRoute from '../../api/admin/rollback.js';
 import revisionsRoute from '../../api/admin/revisions.js';
 import auditRoute from '../../api/admin/audit.js';
-import logoutRoute from '../../api/admin/logout.js';
 import loginRoute from '../../api/admin/login.js';
 import callbackRoute from '../../api/admin/callback.js';
 import {
@@ -632,11 +631,11 @@ describe('POST /api/admin/publish and /rollback', () => {
   });
 });
 
-describe('POST /api/admin/logout', () => {
+describe('POST /api/admin/session (logout)', () => {
   it('destroys the session, clears the cookie and records the audit entry', async () => {
     const { deps, redis } = await setup();
     const { status, headers, body } = await invoke(
-      logoutRoute,
+      sessionRoute,
       createReq({ method: 'POST', headers: mutationHeaders(), body: {} }),
       deps,
     );
@@ -645,6 +644,16 @@ describe('POST /api/admin/logout', () => {
     expect(headers.get('set-cookie').value).toBe('sbc_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
     expect(redis.store.has(`sbc:session:${SESSION_ID}`)).toBe(false);
     expect(JSON.parse(redis.store.get('sbc:audit'))[0]).toMatchObject({ action: 'logout', by: 'datta' });
+  });
+
+  it('refuses logout without the per-session CSRF header', async () => {
+    const { deps, redis } = await setup();
+    const headers = mutationHeaders();
+    delete headers['x-sbc-csrf'];
+    const res = await invoke(sessionRoute, createReq({ method: 'POST', headers, body: {} }), deps);
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('bad_csrf');
+    expect(redis.store.has(`sbc:session:${SESSION_ID}`)).toBe(true);
   });
 });
 
@@ -718,7 +727,6 @@ describe('admin API defaults', () => {
       rollbackRoute,
       revisionsRoute,
       auditRoute,
-      logoutRoute,
       loginRoute,
       callbackRoute,
     ];
