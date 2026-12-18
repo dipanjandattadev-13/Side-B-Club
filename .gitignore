@@ -1,0 +1,24 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+
+# local environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+.vercel/
+.dev.vars
+.dev.vars.*
+
+# generated at build time (seed files are the committed source of truth)
+content/media.generated.json
+public/content/
+public/media/managed/
+public/media/media-manifest.json
+
+# test output
+test-results/
+playwright-report/
+coverage/
+blob-report/

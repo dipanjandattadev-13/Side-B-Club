@@ -1,0 +1,138 @@
+﻿/* SIDE B CLUB - first-load release.
+   The document opens on the page colour behind a small cassette loader
+   (#siteLoader). initLoader() waits for the app, the self-hosted font, the
+   hero poster and any first-screen images, then swaps `is-loading` for
+   `is-loaded`: the loader fades out and the hero/header entrance plays.
+   - Hard 4 s timeout: a slow asset can never hold the page hostage.
+   - Repeat visits in the same tab (sessionStorage) skip the wait.
+   - Reduced motion: no reel spin, 150 ms fade.
+   - No JavaScript: public/noscript.css and the html.no-js rules show the
+     page at once and hide the loader. A CSS failsafe does the same after 5 s
+     even if the controller never runs. */
+
+html {
+  background: var(--page);
+}
+html.is-loading body {
+  opacity: 0;
+  animation: entrance-failsafe 0.01ms linear 5s forwards;
+}
+html.is-loaded body {
+  opacity: 1;
+  transition: opacity 0.55s var(--ease);
+}
+@keyframes entrance-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- the loader itself ---- */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  display: grid;
+  place-items: center;
+  background: var(--page);
+  color: var(--ink);
+  transition:
+    opacity 0.45s var(--ease),
+    visibility 0s linear 0.45s;
+}
+.loader-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.loader-tape {
+  width: clamp(96px, 14vw, 148px);
+  height: auto;
+  overflow: visible;
+}
+.loader-reel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: loader-reel-spin 1.6s linear infinite;
+}
+.loader-reel--b {
+  animation-direction: reverse;
+}
+@keyframes loader-reel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.loader-word {
+  margin: 0;
+  font-weight: var(--weight-display);
+  font-stretch: var(--stretch-display);
+  font-variation-settings:
+    'wdth' 33,
+    'wght' 535;
+  text-transform: uppercase;
+  font-size: clamp(20px, 2.4vw, 30px);
+  line-height: 0.85;
+  letter-spacing: -0.01em;
+}
+.loader-bar {
+  width: 120px;
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--ink-10);
+}
+.loader-bar span {
+  display: block;
+  height: 100%;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--ink);
+  animation: loader-bar 1.2s var(--ease) infinite;
+}
+@keyframes loader-bar {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+html.is-loaded .loader {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+/* No JS: the loader is never shown, the page is readable straight away. */
+html.no-js .loader {
+  display: none;
+}
+html.no-js body {
+  opacity: 1;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-reel,
+  .loader-bar span {
+    animation: none;
+  }
+  .loader {
+    transition:
+      opacity 0.15s linear,
+      visibility 0s linear 0.15s;
+  }
+  html.is-loaded body {
+    transition: none;
+  }
+}
+html.is-reduced-motion .loader-reel,
+html.is-reduced-motion .loader-bar span {
+  animation: none;
+}
+
+/* Titles stay hidden until splitTitles() marks their container .is-split. */
+.js .split-lines:not(.is-split) {
+  opacity: 0;
+}

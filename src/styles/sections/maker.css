@@ -1,0 +1,132 @@
+/* ============ maker ============ */
+.maker {
+  position: relative;
+  padding: 10vw 0 8vw;
+  overflow: clip;
+}
+.maker-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 29%) 1fr;
+  gap: 1vw;
+  padding: 0 var(--gutter);
+  align-items: start;
+}
+.maker-type {
+  position: relative;
+  z-index: 5;
+}
+.maker-line,
+.maker-name {
+  margin: 0;
+  font-size: var(--artist-title);
+  line-height: 0.855;
+  text-align: left;
+  letter-spacing: -0.01em;
+  color: inherit;
+}
+.maker-name {
+  color: var(--pink-200);
+}
+.maker-stage {
+  position: relative;
+  min-height: 60vw;
+  z-index: 2;
+}
+.maker-sun {
+  position: absolute;
+  top: -2vw;
+  left: 8%;
+  width: 50vw;
+  height: 50vw;
+  max-width: 780px;
+  max-height: 780px;
+}
+.maker-photo {
+  position: absolute;
+  top: 4vw;
+  right: 3vw;
+  width: 32vw;
+  max-width: 500px;
+  margin: 0;
+  padding: 10px;
+  background: var(--page);
+  transform: rotate(3.2deg);
+  box-shadow: 0 22px 45px var(--shadow-soft);
+  z-index: 4;
+}
+.maker-photo img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4/5;
+  object-fit: cover;
+}
+.maker-illustration {
+  position: absolute;
+  left: 0;
+  bottom: -1vw;
+  z-index: 5;
+  width: min(46%, 420px);
+  margin: 0;
+  transform: scale(var(--maker-scale, 1));
+  transform-origin: left bottom;
+  --maker-scale: 1;
+}
+.maker-illustration[data-placement='right'] {
+  left: auto;
+  right: 30%;
+  bottom: -2vw;
+  transform-origin: right bottom;
+}
+.maker-illustration[data-placement='center'] {
+  left: 50%;
+  right: auto;
+  bottom: -2vw;
+  transform: translateX(-50%) scale(var(--maker-scale, 1));
+  transform-origin: center bottom;
+}
+.maker-illustration svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.maker-deco {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+}
+/* Stage composition: donut on the sun at top-left, bolt above the photo
+   edge, note + cassette on the free bottom-right shelf. */
+.maker-deco--donut {
+  right: auto;
+  left: 1vw;
+  top: 0;
+  width: clamp(90px, 10vw, 180px);
+  color: var(--pink-200);
+}
+.maker-deco--bolt {
+  left: 22%;
+  top: 3%;
+  width: clamp(70px, 8vw, 150px);
+  color: var(--yellow);
+}
+.maker-deco--cassette {
+  left: auto;
+  right: 2vw;
+  bottom: 1vw;
+  width: clamp(100px, 11vw, 200px);
+}
+.maker-deco--note {
+  left: 60%;
+  top: 79%;
+  width: clamp(80px, 9.5vw, 180px);
+  height: auto;
+  color: var(--green);
+}
+.maker-copy {
+  max-width: 52ch;
+  margin: 5vw var(--gutter) 0 auto;
+  font-size: 16px;
+  line-height: 1.15;
+  text-transform: uppercase;
+  color: var(--section-fg);
+}

@@ -1,0 +1,938 @@
+﻿/* SIDE B CLUB ΓÇö responsive rules (breakpoints: 1200 / 1023 / 600 + short viewports) */
+
+@media (max-width: 1200px) {
+  :root {
+    --gutter: 6.5vw;
+  }
+  .topbar {
+    padding-top: 28px;
+  }
+  .logo {
+    width: 190px;
+  }
+  .nav-pill {
+    padding: 12px 20px;
+    font-size: 12px;
+  }
+  .hero-deco--donut {
+    left: 9%;
+  }
+  .hero-deco--orb {
+    right: 10%;
+  }
+  .hero-deco--donut2 {
+    right: 7%;
+  }
+  .hero-deco--bolt {
+    left: 5%;
+  }
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --gutter: 5vw;
+    --title-100: 16.2vw;
+    --title-200: 6vw;
+    --artist-title: 9.4vw;
+  }
+  .topbar {
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+    padding: 18px var(--gutter) 0;
+  }
+  .logo {
+    width: 132px;
+  }
+  .nav-pill {
+    padding: 11px 16px;
+    font-size: 10.5px;
+    border-width: 1.5px;
+    box-shadow: 3px 3px 0 var(--ink);
+    gap: 7px;
+  }
+  .nav-pill .burger {
+    width: 12px;
+  }
+  .nav-right {
+    gap: 7px;
+  }
+
+  .hero {
+    height: 170svh;
+  }
+  .hero-stage::after {
+    width: 110px;
+    height: 120px;
+  }
+  .hero-deco--donut {
+    top: 16%;
+    left: 2%;
+    width: 96px;
+  }
+  .hero-deco--orb {
+    top: 14%;
+    right: 2%;
+    width: 88px;
+  }
+  .hero-deco--bolt {
+    bottom: 16%;
+    left: 4%;
+    width: 100px;
+  }
+  .hero-deco--donut2 {
+    bottom: 12%;
+    right: 3%;
+    width: 118px;
+  }
+  .hero-deco--star {
+    display: none;
+  }
+
+  .intro {
+    padding: 14vh 0 12vh;
+  }
+  .intro-head {
+    padding: 0 6vw;
+  }
+  .intro-deco--star {
+    left: 13vw;
+    top: 32%;
+    width: clamp(64px, 5.4vw, 88px);
+  }
+  .intro-deco--orb {
+    left: 63vw;
+    top: 13%;
+    width: clamp(70px, 7.5vw, 100px);
+  }
+  .intro-deco--donut {
+    left: 23vw;
+    top: 69%;
+    width: clamp(108px, 13vw, 170px);
+  }
+  .intro-deco--note {
+    right: 13vw;
+    bottom: 17%;
+    width: clamp(78px, 6.4vw, 112px);
+  }
+
+  .rider {
+    height: 112svh;
+    min-height: 820px;
+  }
+  .rider-track {
+    width: 58vw;
+    bottom: 8%;
+  }
+  .rider-copy {
+    top: 6%;
+  }
+  .rider-sun {
+    right: 4vw;
+    top: 44%;
+    width: 44vw;
+  }
+  .rider-grid {
+    left: 4vw;
+    top: 38%;
+    width: 60vw;
+  }
+  .rider-palm--back {
+    left: 2vw;
+    top: 50%;
+    width: 20vw;
+  }
+  .rider-bolt {
+    left: 34vw;
+    top: 58%;
+    width: 8.6vw;
+  }
+  .rider-deco--star {
+    right: 3vw;
+    top: 15%;
+    width: 9vw;
+  }
+  .rider-deco--donut {
+    left: 4vw;
+    top: 17%;
+    width: 9vw;
+  }
+  .rider-pop--cassette {
+    left: 64vw;
+    top: 31%;
+    width: 8.4vw;
+  }
+  .rider-pop--note {
+    left: 22vw;
+    top: 34%;
+    width: 6.6vw;
+  }
+
+  .duo {
+    min-height: 80svh;
+    padding: 12vw 0 14vw;
+  }
+  .duo-card {
+    width: 40vw;
+    box-shadow: 9px 9px 0 var(--ink);
+  }
+  .duo-card--right {
+    margin-left: -8vw;
+  }
+
+  .products {
+    padding: 14vw 0 12vw;
+  }
+  #productGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 4.6vw;
+  }
+  .product-card,
+  .product-card--small {
+    grid-column: span 1;
+  }
+  .product-meta {
+    padding: 9px 14px 0;
+  }
+  .products-kicker {
+    padding: 0 14px;
+  }
+  /* Below the pinned desktop grid the cards are full-bleed, so only the
+     cassette (top-right) and the spinning note (bottom-right edge) stay;
+     the other stickers hide. */
+  .prod-deco--donut,
+  .prod-deco--bolt,
+  .prod-deco--star {
+    display: none;
+  }
+  .prod-deco--cassette {
+    left: auto;
+    right: 3vw;
+    top: 12px;
+    width: 11vw;
+  }
+  .prod-deco--note {
+    right: 4vw;
+    width: 10vw;
+  }
+
+  .maker-grid {
+    grid-template-columns: 1fr;
+    gap: 6vw;
+  }
+  .maker-type {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 2vw;
+  }
+  .maker-stage {
+    min-height: 100vw;
+  }
+  .maker-sun {
+    width: 76vw;
+    height: 76vw;
+    left: 6%;
+    top: 0;
+  }
+  .maker-photo {
+    width: 46vw;
+    top: 8vw;
+    right: 6vw;
+  }
+  .maker-illustration {
+    width: 52%;
+    bottom: 0;
+  }
+  .maker-illustration[data-placement='right'] {
+    right: 32%;
+  }
+  .maker-deco--donut {
+    right: auto;
+    left: 2vw;
+    top: 1vw;
+    width: 12vw;
+  }
+  .maker-deco--bolt {
+    display: none;
+  }
+  .maker-deco--cassette {
+    right: 0;
+    bottom: 0;
+    width: 11vw;
+  }
+  .maker-deco--note {
+    left: 52%;
+    top: 78%;
+    width: 9vw;
+  }
+  .maker-copy {
+    margin-top: 8vw;
+    max-width: 100%;
+  }
+
+  .crew-title {
+    font-size: 15vw;
+    -webkit-text-stroke-width: 2.5px;
+  }
+  .crew-titles {
+    bottom: 6svh;
+    gap: 16px;
+  }
+  .crew-label {
+    top: 18%;
+    font-size: 30px;
+  }
+  .crew-kind {
+    top: calc(18% + 48px);
+  }
+  .crew-arrow {
+    width: 44px;
+    height: 44px;
+  }
+  /* Tablet: the deck fans almost edge to edge, so the four stickers sit
+     in the free bands ΓÇö top corners below the pills, bottom corners
+     beside the title. */
+  .crew-donut {
+    left: 1.5vw;
+    top: 9%;
+    width: 11vw;
+  }
+  .crew-palm {
+    right: 1vw;
+    top: auto;
+    bottom: 0;
+    width: 14vw;
+  }
+  .crew-note {
+    right: 1.5vw;
+    top: 9%;
+    width: 10vw;
+  }
+  .crew-bolt {
+    left: 1.5vw;
+    top: auto;
+    bottom: 1%;
+    width: 8vw;
+  }
+  .crew-count {
+    top: calc(18% - 30px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+  .crew-deck {
+    width: calc(min(52svh, 620px) * 9 / 16);
+    height: min(52svh, 620px);
+  }
+
+  .og {
+    padding: 12vw var(--gutter) 14vw;
+  }
+  .og-grid {
+    grid-template-columns: 1fr;
+    gap: 5vw;
+  }
+  .og-photo--shoe {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .og-copy {
+    grid-column: 1;
+    grid-row: 2;
+    max-width: 100%;
+  }
+  .og-photo--detail {
+    grid-column: 1;
+    grid-row: 3;
+    width: 72%;
+    margin-left: auto;
+  }
+  .og-lineart {
+    position: static;
+    width: 72vw;
+    margin: 2vw 0 0 auto;
+  }
+  .og-deco--star {
+    right: 2vw;
+    top: 10vw;
+    width: 13vw;
+  }
+  .og-deco--bolt {
+    left: 1vw;
+    top: 42%;
+    width: 10vw;
+  }
+  .og-deco--note {
+    right: 4vw;
+    bottom: 12vw;
+    top: auto;
+    width: 15vw;
+  }
+
+  .look-title {
+    margin-bottom: 4vw;
+  }
+  .look-name {
+    font-size: clamp(46px, 14.5vw, 118px);
+    padding: 2.4vw var(--gutter);
+  }
+  .look-content-inner {
+    padding: 1.4vw 0 5vw;
+  }
+  .look-media {
+    width: 62vw;
+  }
+  /* Titles are near full-bleed on tablet and phone, so the gliding side
+     icons are hidden rather than crossing the list; the accordion still runs. */
+  .look-decos {
+    display: none;
+  }
+  .look-content-inner .idx {
+    left: 4vw;
+  }
+  .look-content-inner .price {
+    right: 4vw;
+  }
+
+  .site-foot {
+    min-height: 92svh;
+    padding-top: clamp(64px, 9svh, 96px);
+  }
+  .foot-word {
+    font-size: clamp(56px, min(24vw, 26svh), 240px);
+  }
+  .foot-deco--star {
+    left: 3.5vw;
+    top: 16%;
+  }
+  .foot-deco--donut {
+    right: 3.5vw;
+    top: 12%;
+  }
+  .foot-deco--bolt {
+    left: 5vw;
+    bottom: 18%;
+  }
+  .foot-deco--cassette {
+    right: 5vw;
+    bottom: 14%;
+  }
+
+  .tape-deck {
+    flex-wrap: wrap;
+    width: min(640px, 88vw);
+    gap: 3vw;
+    margin-bottom: 0;
+  }
+  .tape-card {
+    width: 44%;
+  }
+  .tape-label {
+    font-size: 9px;
+  }
+  .player-menu {
+    justify-content: flex-start;
+    padding: 16vh 0 12vh;
+    overflow-y: auto;
+  }
+  .menu-topbar {
+    padding-top: 28px;
+  }
+  .menu-sunset {
+    top: 44%;
+    width: min(78vw, 62vh);
+  }
+  .player-body {
+    display: none;
+  }
+  /* Tablet menu: the 2x2 tape deck fills the width, so the four satellites
+     sit in the open lower band, clear of the top bar. */
+  .menu-deco--palm,
+  .menu-deco--sun,
+  .menu-deco--note {
+    display: none;
+  }
+  .menu-deco--bolt {
+    left: 5vw;
+    top: auto;
+    bottom: 7vh;
+    width: 8vw;
+  }
+  .menu-deco--orb {
+    left: 28vw;
+    right: auto;
+    top: auto;
+    bottom: 13vh;
+    width: 7vw;
+  }
+  .menu-deco--donut {
+    right: 6vw;
+    top: auto;
+    bottom: 8vh;
+    width: 10vw;
+  }
+  .menu-deco--star {
+    left: auto;
+    right: 28vw;
+    top: auto;
+    bottom: 14vh;
+    width: 6vw;
+  }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --title-100: 18vw;
+    --title-200: 8vw;
+    --artist-title: 12vw;
+  }
+  .logo {
+    width: 112px;
+  }
+  .logo .wordmark {
+    font-size: clamp(21px, 7.2vw, 28px);
+  }
+  .nav-pill {
+    padding: 10px 13px;
+    font-size: 9.5px;
+  }
+  .nav-pill:not(.nav-pill--menu) {
+    min-height: 44px;
+    padding: 11px 14px;
+  }
+  .topbar {
+    padding-top: 14px;
+  }
+
+  .hero {
+    height: 150svh;
+  }
+  .hero-deco--donut {
+    width: 68px;
+    top: 13%;
+    left: 3%;
+  }
+  .hero-deco--orb {
+    width: 62px;
+    top: 12%;
+    right: 3%;
+  }
+  .hero-deco--bolt {
+    width: 68px;
+    bottom: 13%;
+    left: 4%;
+  }
+  .hero-deco--donut2 {
+    width: 82px;
+    bottom: 10%;
+    right: 4%;
+  }
+
+  .intro {
+    min-height: 88svh;
+    padding: 12vh 0 10vh;
+  }
+  .intro-deco--star {
+    left: 12vw;
+    top: 21%;
+    width: clamp(52px, 16vw, 68px);
+  }
+  .intro-deco--orb {
+    left: auto;
+    right: 9vw;
+    top: 13%;
+    width: clamp(60px, 19vw, 92px);
+  }
+  .intro-deco--donut {
+    left: 17vw;
+    top: 71%;
+    width: clamp(88px, 28vw, 132px);
+  }
+  .intro-deco--note {
+    right: 11vw;
+    bottom: 14%;
+    width: clamp(64px, 18vw, 88px);
+  }
+
+  .rider {
+    height: 96svh;
+    min-height: 640px;
+  }
+  .rider-copy {
+    top: 5%;
+  }
+  .rider-track {
+    width: 58vw;
+    bottom: 10%;
+  }
+  .rider-sun {
+    width: 62vw;
+    top: 47%;
+    right: 1vw;
+  }
+  .rider-grid {
+    width: 78vw;
+    top: 44%;
+    left: -4vw;
+  }
+  .rider-palm--back {
+    width: 24vw;
+    left: 1vw;
+    top: 48%;
+  }
+  .rider-bolt {
+    left: 28vw;
+    top: 42%;
+    width: 12vw;
+  }
+  .rider-deco--star {
+    right: 4vw;
+    top: 16%;
+    width: 13vw;
+  }
+  .rider-deco--donut {
+    left: 5vw;
+    top: 18%;
+    width: 13vw;
+  }
+  .rider-pops {
+    display: none;
+  }
+
+  .duo {
+    min-height: 64svh;
+    padding: 16vw 0 18vw;
+  }
+  .duo-card {
+    width: 47vw;
+    box-shadow: 6px 6px 0 var(--ink);
+    border-width: 2px;
+  }
+  .duo-card--right {
+    margin-left: -10vw;
+  }
+
+  .products {
+    padding: 24vw 0 12vw;
+  }
+  .products-kicker {
+    margin-bottom: 5vw;
+  }
+  #productGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 7vw;
+  }
+  .product-card {
+    grid-column: span 2;
+  }
+  .product-card--small {
+    grid-column: span 1;
+  }
+  .product-label,
+  .product-price {
+    font-size: 10px;
+  }
+  .swatch {
+    width: 20px;
+    height: 20px;
+  }
+  .prod-deco--cassette {
+    left: auto;
+    right: 3vw;
+    top: 12px;
+    width: 16vw;
+  }
+  .prod-deco--note {
+    right: 4vw;
+    width: 17vw;
+  }
+
+  .maker-type {
+    grid-template-columns: 1fr;
+  }
+  .maker-stage {
+    min-height: 126vw;
+  }
+  .maker-sun {
+    width: 88vw;
+    height: 88vw;
+    left: 2%;
+  }
+  .maker-photo {
+    width: 52vw;
+    top: 10vw;
+    right: 4vw;
+    padding: 7px;
+  }
+  .maker-illustration {
+    width: 66%;
+    bottom: 0;
+  }
+  .maker-illustration[data-placement='right'] {
+    right: 32%;
+  }
+  .maker-copy {
+    margin-top: 10vw;
+  }
+
+  /* keep the ink outline a true keyline (<3% of em) so the page-coloured fill
+     stays the readable foreground colour on the green stage */
+  .crew-title {
+    font-size: 13.5vw;
+    -webkit-text-stroke-width: 0.025em;
+  }
+  .crew-titles {
+    bottom: 7svh;
+    gap: 10px;
+  }
+  .crew-label {
+    top: 17%;
+    font-size: 22px;
+    padding: 4px 6px 5px;
+  }
+  .crew-kind {
+    top: calc(17% + 36px);
+    font-size: 9px;
+  }
+  .maker-deco--donut {
+    left: 1vw;
+    top: 0;
+    width: 18vw;
+  }
+  .maker-deco--cassette {
+    right: 0;
+    bottom: 0;
+    width: 26vw;
+  }
+  .maker-deco--note {
+    display: none;
+  }
+  .crew-count {
+    top: calc(17% - 26px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    font-size: 10px;
+  }
+  .crew-arrow {
+    width: 44px;
+    height: 44px;
+  }
+  .crew-arrow svg {
+    width: 16px;
+  }
+  .crew-donut {
+    display: none;
+  }
+  .crew-palm {
+    right: 1vw;
+    top: 10%;
+    bottom: auto;
+    width: 24vw;
+  }
+  .crew-bolt {
+    left: 3vw;
+    top: 8%;
+    bottom: auto;
+    width: 11vw;
+  }
+  /* two stickers flank the 01/06 caption in the free band below the topbar */
+  .crew-note {
+    right: auto;
+    left: 24vw;
+    top: 7.5%;
+    width: 14vw;
+  }
+
+  .og-photo--detail {
+    width: 84%;
+  }
+  .og-lineart {
+    width: 82vw;
+  }
+  .og-deco--star {
+    right: 2vw;
+    top: 9%;
+    width: 15vw;
+  }
+  .og-deco--bolt {
+    left: 2vw;
+    top: 53%;
+    width: 14vw;
+  }
+  .og-deco--note {
+    left: 2vw;
+    right: auto;
+    bottom: 2vw;
+    top: auto;
+    width: 17vw;
+  }
+
+  .look-name {
+    font-size: 16.5vw;
+    padding: 3vw var(--gutter);
+  }
+  .look-content-inner {
+    padding: 2vw 0 7vw;
+  }
+  .look-media {
+    width: 78vw;
+  }
+  .look-content-inner .idx {
+    left: 3.5vw;
+  }
+  .look-content-inner .price {
+    right: 3.5vw;
+  }
+
+  .site-foot {
+    min-height: 86svh;
+    padding: clamp(64px, 11svh, 88px) 5vw 20px;
+  }
+  .foot-main {
+    gap: 12px;
+  }
+  .foot-tag {
+    font-size: 11px;
+  }
+  .foot-tag {
+    gap: 10px;
+    font-size: 11px;
+  }
+  .foot-tag::before,
+  .foot-tag::after {
+    width: 7px;
+    height: 7px;
+  }
+  .foot-links {
+    gap: 10px 8px;
+    margin-top: 18px;
+  }
+  .foot-links .nav-pill {
+    min-height: 38px;
+    padding: 8px 14px;
+    font-size: 11px;
+  }
+  .foot-note {
+    margin-top: 12px;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  .foot-deco--bolt,
+  .foot-deco--cassette {
+    display: none;
+  }
+  .foot-deco--star {
+    left: 5vw;
+    top: 22px;
+    width: 15vw;
+  }
+  .foot-deco--donut {
+    right: 5vw;
+    top: 18px;
+    width: 16vw;
+  }
+  .foot-word {
+    font-size: clamp(60px, min(33vw, 30svh), 150px);
+  }
+
+  .tape-deck {
+    gap: 4vw;
+    width: 90vw;
+  }
+  .tape-card {
+    width: 47%;
+  }
+  .tape-label {
+    font-size: 8px;
+  }
+  .menu-topbar {
+    padding: 18px var(--gutter) 0;
+  }
+  .menu-logo .wordmark {
+    font-size: clamp(17px, 6.1vw, 34px);
+    -webkit-text-stroke-width: 2.6px;
+  }
+  .menu-shop {
+    padding: 10px 8px;
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  .menu-topbar {
+    gap: 4px;
+  }
+  .menu-sunset {
+    top: 38%;
+    width: min(86vw, 44vh);
+  }
+  .player-menu {
+    padding: 15vh 0 10vh;
+  }
+  .menu-deco--bolt {
+    left: 8vw;
+    top: auto;
+    bottom: 16vh;
+    width: 54px;
+  }
+  .menu-deco--orb {
+    left: 38vw;
+    right: auto;
+    top: auto;
+    bottom: 26vh;
+    width: 46px;
+  }
+  .menu-deco--donut {
+    right: 8vw;
+    top: auto;
+    bottom: 15vh;
+    width: 64px;
+  }
+  .menu-deco--star {
+    left: auto;
+    right: 26vw;
+    top: auto;
+    bottom: 20vh;
+    width: 40px;
+  }
+}
+
+/* very narrow phones (320px) and short viewports */
+@media (max-width: 360px) {
+  .logo {
+    width: 96px;
+  }
+  .logo .wordmark {
+    font-size: 20px;
+  }
+  .nav-pill {
+    padding: 9px 11px;
+    font-size: 8.5px;
+    min-height: 40px;
+  }
+  .topbar {
+    gap: 6px;
+  }
+  .crew-label {
+    font-size: 19px;
+  }
+  .crew-title {
+    font-size: 12vw;
+  }
+  .crew-titles {
+    gap: 6px;
+  }
+}
+@media (max-height: 640px) and (min-width: 1024px) {
+  .crew-title {
+    font-size: 10vw;
+  }
+  .crew-titles {
+    bottom: 4svh;
+  }
+  .crew-deck {
+    height: min(54svh, 620px);
+    width: calc(min(54svh, 620px) * 9 / 16);
+  }
+  .tape-deck {
+    margin-bottom: clamp(60px, 12vh, 140px);
+  }
+}

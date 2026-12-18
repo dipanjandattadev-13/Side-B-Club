@@ -1,0 +1,28 @@
+language: en-US
+early_access: false
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  path_filters:
+    - '!public/media/**'
+    - '!package-lock.json'
+    - '!dist/**'
+    - '!test-results/**'
+    - '!public/content/**'
+    - '!public/media/managed/**'
+    - '!content/media.generated.json'
+    - '!**/__snapshots__/**'
+    - '!src/art/stitch-art.js'
+  path_instructions:
+    - path: 'api/**/*.js'
+      instructions: 'Treat security issues as blocking: every /api/admin route must go through requireSession(); check Origin + CSRF on mutations, no CORS, Cache-Control: no-store, rate limits, 100 KB body limit, strict zod schemas.'
+    - path: 'shared/**/*.js'
+      instructions: 'Schemas must stay strict (reject unknown fields) and shared between admin, API and build.'
+    - path: 'scripts/sync-media.mjs'
+      instructions: 'The build must never fail because Redis or Cloudinary is unavailable: fall back per slot to the committed seed asset and warn loudly.'
+chat:
+  auto_reply: true

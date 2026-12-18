@@ -1,0 +1,130 @@
+{
+  "note": "Committed seed media credits (Pexels free licence). Admin-managed uploads carry a generic credit line.",
+  "photos": {
+    "media/photos/hero-desktop-poster.webp": {
+      "source": "Pexels",
+      "sourceId": "5899389",
+      "url": "https://www.pexels.com/photo/5899389/"
+    },
+    "media/photos/hero-mobile-poster.webp": {
+      "source": "Pexels",
+      "sourceId": "5560226",
+      "url": "https://www.pexels.com/photo/5560226/"
+    },
+    "media/photos/skate-pink.jpg": {
+      "source": "Pexels",
+      "sourceId": "8413781",
+      "url": "https://www.pexels.com/photo/8413781/"
+    },
+    "media/photos/skater-denim.jpg": {
+      "source": "Pexels",
+      "sourceId": "7946227",
+      "url": "https://www.pexels.com/photo/7946227/"
+    },
+    "media/photos/cassette-woman2.jpg": {
+      "source": "Pexels",
+      "sourceId": "10597987",
+      "url": "https://www.pexels.com/photo/10597987/"
+    },
+    "media/photos/penny-board.jpg": {
+      "source": "Pexels",
+      "sourceId": "6632171",
+      "url": "https://www.pexels.com/photo/6632171/"
+    },
+    "media/photos/shoe-tying.jpg": {
+      "source": "Pexels",
+      "sourceId": "5368998",
+      "url": "https://www.pexels.com/photo/5368998/"
+    },
+    "media/photos/crew-skater-poster.webp": {
+      "source": "Pexels",
+      "sourceId": "4759273",
+      "url": "https://www.pexels.com/photo/4759273/"
+    },
+    "media/photos/skater-jump.jpg": {
+      "source": "Pexels",
+      "sourceId": "7946124",
+      "url": "https://www.pexels.com/photo/7946124/"
+    },
+    "media/photos/teens-skate.jpg": {
+      "source": "Pexels",
+      "sourceId": "5325922",
+      "url": "https://www.pexels.com/photo/5325922/"
+    },
+    "media/photos/cassette-vest.jpg": {
+      "source": "Pexels",
+      "sourceId": "10597979",
+      "url": "https://www.pexels.com/photo/10597979/"
+    },
+    "media/photos/cassette-man.jpg": {
+      "source": "Pexels",
+      "sourceId": "9493693",
+      "url": "https://www.pexels.com/photo/9493693/"
+    },
+    "media/photos/skater-graffiti.jpg": {
+      "source": "Pexels",
+      "sourceId": "32211838",
+      "url": "https://www.pexels.com/photo/32211838/"
+    },
+    "media/photos/tee-basic.jpg": {
+      "source": "Pexels",
+      "sourceId": "5698856",
+      "url": "https://www.pexels.com/photo/5698856/"
+    },
+    "media/photos/sneaker-red.jpg": {
+      "source": "Pexels",
+      "sourceId": "2529148",
+      "url": "https://www.pexels.com/photo/2529148/"
+    },
+    "media/photos/sneakers-pair.jpg": {
+      "source": "Pexels",
+      "sourceId": "1598505",
+      "url": "https://www.pexels.com/photo/1598505/"
+    },
+    "media/photos/skater-ramp.jpg": {
+      "source": "Pexels",
+      "sourceId": "5037534",
+      "url": "https://www.pexels.com/photo/5037534/"
+    },
+    "media/photos/walkman-hands.jpg": {
+      "source": "Pexels",
+      "sourceId": "10598792",
+      "url": "https://www.pexels.com/photo/10598792/"
+    },
+    "media/photos/cassette-woman.jpg": {
+      "source": "Pexels",
+      "sourceId": "12641153",
+      "url": "https://www.pexels.com/photo/12641153/"
+    },
+    "media/photos/cap-wear.jpg": {
+      "source": "Pexels",
+      "sourceId": "1124468",
+      "url": "https://www.pexels.com/photo/1124468/"
+    },
+    "media/photos/skate-river.jpg": {
+      "source": "Pexels",
+      "sourceId": "8413765",
+      "url": "https://www.pexels.com/photo/8413765/"
+    }
+  },
+  "videos": {
+    "media/videos/hero-desktop.mp4": {
+      "source": "Pexels",
+      "sourceId": "5899389",
+      "url": "https://www.pexels.com/photo/5899389/"
+    },
+    "media/videos/hero-mobile.mp4": {
+      "source": "Pexels",
+      "sourceId": "5560226",
+      "url": "https://www.pexels.com/photo/5560226/"
+    },
+    "media/videos/crew-skater.mp4": {
+      "source": "Pexels",
+      "sourceId": "4759273",
+      "url": "https://www.pexels.com/photo/4759273/"
+    }
+  },
+  "derived": {
+    "media/share/og-cover.jpg": "hero.poster.desktop (Pexels 5899389)"
+  }
+}

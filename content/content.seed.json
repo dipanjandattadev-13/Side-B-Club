@@ -1,0 +1,383 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-17T00:00:00.000Z",
+  "products": [
+    {
+      "id": "graphic-tee",
+      "name": "SIDE B Graphic Tee",
+      "price": 22
+    },
+    {
+      "id": "og-runner",
+      "name": "OG Runner",
+      "price": 50
+    },
+    {
+      "id": "rewind-track-jacket",
+      "name": "Rewind Track Jacket",
+      "price": 39
+    },
+    {
+      "id": "good-times-crewneck",
+      "name": "Good Times Crewneck",
+      "price": 33
+    },
+    {
+      "id": "offbeat-track-pant",
+      "name": "Offbeat Track Pant",
+      "price": 33
+    },
+    {
+      "id": "tape-club-ringer-tee",
+      "name": "Tape Club Ringer Tee",
+      "price": 17
+    },
+    {
+      "id": "motion-flare-legging",
+      "name": "Motion Flare Legging",
+      "price": 28
+    },
+    {
+      "id": "sidekick-utility-bag",
+      "name": "Sidekick Utility Bag",
+      "price": 33
+    },
+    {
+      "id": "playback-sport-short",
+      "name": "Playback Sport Short",
+      "price": 20
+    },
+    {
+      "id": "sunset-shades",
+      "name": "Sunset Shades",
+      "price": 22
+    },
+    {
+      "id": "side-b-classic-cap",
+      "name": "Side B Classic Cap",
+      "price": 13
+    },
+    {
+      "id": "rewind-roller",
+      "name": "Rewind Roller",
+      "price": 99
+    },
+    {
+      "id": "good-times-sport-socks",
+      "name": "Good Times Sport Socks",
+      "price": 17
+    }
+  ],
+  "slots": {
+    "hero.poster.desktop": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "webp",
+      "bytes": 170614,
+      "width": 1600,
+      "height": 900,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "hero.poster.mobile": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "webp",
+      "bytes": 96096,
+      "width": 720,
+      "height": 1280,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "hero.video.desktop": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "video",
+      "format": "mp4",
+      "bytes": 2986352,
+      "width": 1920,
+      "height": 1080,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "hero.video.mobile": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "video",
+      "format": "mp4",
+      "bytes": 1497740,
+      "width": 720,
+      "height": 1280,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "duo.left.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 116782,
+      "width": 1200,
+      "height": 800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "duo.right.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 224808,
+      "width": 1200,
+      "height": 1800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "maker.portrait.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 267334,
+      "width": 1200,
+      "height": 1800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "og.photo.main": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 72786,
+      "width": 1200,
+      "height": 800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "og.photo.detail": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 112350,
+      "width": 1200,
+      "height": 800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "crew.1.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "webp",
+      "bytes": 105642,
+      "width": 720,
+      "height": 1280,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "crew.1.video": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "video",
+      "format": "mp4",
+      "bytes": 1214933,
+      "width": 720,
+      "height": 1280,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "crew.2.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 300840,
+      "width": 1200,
+      "height": 1800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "crew.3.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 216635,
+      "width": 1200,
+      "height": 1800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "crew.4.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 259929,
+      "width": 1200,
+      "height": 1800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "crew.5.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 156691,
+      "width": 1200,
+      "height": 1800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "crew.6.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 368696,
+      "width": 1200,
+      "height": 1800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.graphic-tee.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 135987,
+      "width": 1200,
+      "height": 800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.og-runner.white-navy": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 89266,
+      "width": 1200,
+      "height": 1500,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.og-runner.cream-grey": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 58073,
+      "width": 1200,
+      "height": 800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.rewind-track-jacket.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 224808,
+      "width": 1200,
+      "height": 1800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.good-times-crewneck.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 259929,
+      "width": 1200,
+      "height": 1800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.offbeat-track-pant.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 96380,
+      "width": 1200,
+      "height": 800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.tape-club-ringer-tee.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 267334,
+      "width": 1200,
+      "height": 1800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.motion-flare-legging.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 116782,
+      "width": 1200,
+      "height": 800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.sidekick-utility-bag.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 96798,
+      "width": 1200,
+      "height": 800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.playback-sport-short.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 300840,
+      "width": 1200,
+      "height": 1800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.sunset-shades.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 181286,
+      "width": 1200,
+      "height": 1800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.side-b-classic-cap.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 248481,
+      "width": 1200,
+      "height": 1800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.rewind-roller.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 91011,
+      "width": 1200,
+      "height": 800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "product.good-times-sport-socks.photo": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 112350,
+      "width": 1200,
+      "height": 800,
+      "credit": "Pexels free stock - see MEDIA-CREDITS.md"
+    },
+    "site.og": {
+      "publicId": null,
+      "version": 0,
+      "resourceType": "image",
+      "format": "jpg",
+      "bytes": 109555,
+      "width": 1200,
+      "height": 630,
+      "credit": "Derived from hero.poster.desktop (Pexels 5899389) - see MEDIA-CREDITS.md"
+    }
+  }
+}

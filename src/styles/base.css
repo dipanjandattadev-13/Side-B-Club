@@ -1,0 +1,298 @@
+﻿/* SIDE B CLUB ΓÇö base reset, typography, utility and control primitives */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: auto;
+  /* Chrome, Edge, Firefox, Safari: the page scrollbar is never drawn. The
+     page stays scrollable; the progress line at the top shows position. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+html.no-js {
+  /* Without JavaScript the document is revealed immediately (see loader.css
+     and the noscript stylesheet) and stays natively scrollable. */
+  overflow-y: auto;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+body.menu-open {
+  overflow: hidden;
+}
+img,
+video,
+svg {
+  display: block;
+}
+/* Decoration icons rotate / fly / pop inside their own viewBox; keep the whole
+   artwork visible instead of letting the SVG viewport crop it mid-spin. */
+svg[data-fly],
+svg[data-pop],
+svg[data-spin] {
+  overflow: visible;
+}
+img,
+video {
+  max-width: 100%;
+}
+/* Videos are ambient decoration: never a pointer target (no browser overlays). */
+video {
+  pointer-events: none;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+/* The only `!important` outside the reduced-motion block: the hidden attribute
+   must win over component `display` rules (menu overlay, skipped menu cards). */
+[hidden] {
+  display: none !important;
+}
+::selection {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--ink));
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+/* Without JavaScript the menu overlay cannot open; hide its dead trigger.
+   Static footer links remain as navigation. */
+.no-js .nav-pill--menu,
+.no-js .menu-close {
+  display: none;
+}
+section:focus,
+footer:focus,
+main:focus,
+[tabindex='-1']:focus {
+  outline: none;
+}
+.skip-link {
+  position: fixed;
+  left: 14px;
+  top: -90px;
+  z-index: 400;
+  background: var(--ink);
+  color: var(--page);
+  padding: 12px 18px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: top 0.25s var(--ease);
+  /* Unfocused/offscreen skip link must never intercept clicks on the header. */
+  pointer-events: none;
+}
+.skip-link:focus {
+  top: 14px;
+  pointer-events: auto;
+}
+.skip-link:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--ink));
+  outline-offset: 3px;
+}
+.noscript-note {
+  position: relative;
+  z-index: 300;
+  margin: 0;
+  padding: 12px 18px;
+  background: var(--ink);
+  color: var(--page);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ============ display type ============ */
+.u-title-100,
+.u-title-200,
+.products-kicker,
+.foot-tag {
+  font-weight: var(--weight-display);
+  font-stretch: var(--stretch-display);
+  font-variation-settings:
+    'wdth' 33,
+    'wght' 535;
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+}
+.u-title-100 {
+  margin: 0;
+  font-size: var(--title-100);
+  line-height: 0.85;
+  color: inherit;
+  text-align: center;
+}
+.u-title-200 {
+  margin: 0;
+  font-size: var(--title-200);
+  line-height: 0.85;
+  color: inherit;
+  text-align: center;
+}
+.split-target {
+  display: inline-block;
+}
+.split-target .word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.ch {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+/* ============ pills / buttons ============ */
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 12px 22px;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--pill-shadow);
+  font-size: 13px;
+  font-weight: var(--weight-display);
+  font-stretch: var(--stretch-display);
+  font-variation-settings:
+    'wdth' 33,
+    'wght' 535;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    transform 0.16s var(--ease),
+    box-shadow 0.16s var(--ease),
+    background 0.16s,
+    color 0.16s;
+}
+.nav-pill:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.nav-pill:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+}
+.nav-pill:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+  box-shadow:
+    0 0 0 6px var(--page),
+    0 0 0 8px var(--ink);
+}
+
+.burger {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 15px;
+  height: 12px;
+}
+.burger span {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background: currentColor;
+  transition:
+    transform 0.25s var(--ease),
+    opacity 0.2s;
+}
+body.menu-open .nav-pill--menu {
+  background: var(--ink);
+  color: var(--yellow);
+  box-shadow: 4px 4px 0 var(--shadow-lift);
+}
+body.menu-open .burger span:first-child {
+  transform: translateY(3px) rotate(45deg);
+}
+body.menu-open .burger span:last-child {
+  transform: translateY(-3px) rotate(-45deg);
+}
+
+.round-btn {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-size: 20px;
+  line-height: 1;
+  transition:
+    transform 0.16s var(--ease),
+    box-shadow 0.16s var(--ease);
+}
+.round-btn:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.round-btn:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--ink));
+  outline-offset: 4px;
+}
+.round-btn svg {
+  width: clamp(19px, 1.7vw, 26px);
+  height: auto;
+}

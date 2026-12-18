@@ -1,0 +1,90 @@
+/* ============ og story ============ */
+.og {
+  position: relative;
+  padding: 9vw var(--gutter) 11vw;
+  overflow: clip;
+}
+.og-title {
+  margin-bottom: 4vw;
+}
+.og-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 4vw 5vw;
+  align-items: start;
+}
+.og-photo {
+  margin: 0;
+  background: var(--page);
+  padding: 9px;
+  box-shadow: 0 16px 34px var(--shadow-soft);
+}
+.og-photo img {
+  width: 100%;
+  height: auto;
+}
+.og-photo--shoe {
+  grid-column: 1;
+  grid-row: 1;
+  transform: rotate(-1.6deg);
+}
+.og-copy {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 16px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  max-width: 36ch;
+  color: var(--section-fg);
+}
+.og-copy p {
+  margin: 0 0 1.3em;
+}
+.og-photo--detail {
+  grid-column: 2;
+  grid-row: 2;
+  width: 74%;
+  margin-left: 0;
+  align-self: end;
+  transform: rotate(2deg);
+}
+.og-decos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.og-deco {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+}
+.og-deco--star {
+  right: 2.5vw;
+  top: 28%;
+  width: clamp(72px, 9vw, 180px);
+  color: var(--ink);
+}
+.og-deco--bolt {
+  left: 0.5vw;
+  top: 30%;
+  width: clamp(64px, 6.5vw, 130px);
+  color: var(--pink-200);
+}
+.og-deco--note {
+  right: 3vw;
+  top: 50%;
+  bottom: auto;
+  width: clamp(88px, 11vw, 220px);
+  color: var(--green);
+}
+.og-lineart {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  bottom: 1vw;
+  width: 34vw;
+  max-width: 560px;
+  height: auto;
+  pointer-events: none;
+}

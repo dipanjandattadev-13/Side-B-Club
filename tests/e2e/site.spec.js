@@ -1,0 +1,256 @@
+import { test, expect } from '@playwright/test';
+import { watchPage, waitForApp } from './helpers.js';
+
+test.describe('SIDE B CLUB public page', () => {
+  test('loads with published data, no console errors and no failed requests', async ({ page }) => {
+    const problems = watchPage(page);
+    await page.goto('/');
+    await waitForApp(page);
+    await page.waitForFunction(() => document.querySelectorAll('#productGrid .product-card').length === 13);
+
+    const state = await page.evaluate(() => ({
+      source: document.documentElement.dataset.contentSource,
+      loading: document.documentElement.classList.contains('is-loading'),
+      loaded: document.documentElement.classList.contains('is-loaded'),
+      cards: document.querySelectorAll('#productGrid .product-card').length,
+      lookRows: document.querySelectorAll('#lookRows .look-row').length,
+      crewCards: document.querySelectorAll('#crewDeck .crew-card').length,
+      heroVideo: Boolean(window.__sideB?.components?.heroVideoCtl),
+      kicker: document.querySelector('#productsKicker')?.textContent || '',
+    }));
+    expect(state.source).toBe('published');
+    expect(state.loaded).toBe(true);
+    expect(state.loading).toBe(false);
+    expect(state.cards).toBe(13);
+    expect(state.lookRows).toBe(13);
+    expect(state.crewCards).toBe(6);
+    expect(state.heroVideo).toBe(true);
+    expect(state.kicker).toContain('Vol. 01');
+    expect(state.kicker).toContain('13 pieces');
+
+    expect(problems.consoleErrors).toEqual([]);
+    expect(problems.pageErrors).toEqual([]);
+    expect(problems.failedRequests).toEqual([]);
+  });
+
+  test('renders the copy fixes, USD prices and developer credit', async ({ page }) => {
+    await page.goto('/');
+    await waitForApp(page);
+
+    const meta = await page.evaluate(() => ({
+      author: document.querySelector('meta[name="author"]')?.content,
+      canonical: document.querySelector('link[rel="canonical"]')?.href,
+      ogImage: document.querySelector('meta[property="og:image"]')?.content,
+      manifest: document.querySelector('link[rel="manifest"]')?.getAttribute('href'),
+      robots: document.querySelector('meta[name="robots"]')?.content || '',
+      text: document.querySelector('main')?.textContent || document.body.textContent,
+      footCredit: document.querySelector('#footCredit')?.textContent,
+      footCreditLinks: document.querySelectorAll('#footCredit a').length,
+      priceTee: document.querySelector('.product-card[data-product="graphic-tee"] .product-price')?.textContent,
+      priceRunner: document.querySelector('.product-card[data-product="og-runner"] .product-price')?.textContent,
+      runnerLabel: document.querySelector('.product-card[data-product="og-runner"] .product-label')?.textContent,
+      lookPrice: document.querySelector('#lookRows .look-row .price')?.textContent,
+    }));
+
+    expect(meta.author).toBe('Datta13');
+    expect(meta.canonical).toBe('https://side-b-club.vercel.app/');
+    expect(meta.ogImage).toBe('https://side-b-club.vercel.app/media/share/og-cover.jpg');
+    expect(meta.manifest).toBeTruthy();
+    expect(meta.robots).not.toMatch(/noindex/i);
+    expect(meta.text).toContain('VOL. 01');
+    expect(meta.text).toContain('PRESS PLAY / ON SIDE B');
+    expect(meta.text).toContain('ON SIDE B');
+    expect(meta.footCredit).toBe('Developer: DATTA13');
+    // Until the owner supplies a portfolio URL the credit is plain text, never a dead link.
+    expect(meta.footCreditLinks).toBe(0);
+    expect(meta.priceTee).toBe('$22');
+    expect(meta.priceRunner).toBe('$50');
+    expect(meta.runnerLabel).toBe('OG Runner — White / Navy');
+    expect(meta.lookPrice).toBe('$22');
+  });
+
+  test('every rendered image has src, srcset (when multi-size), alt and dimensions', async ({ page }) => {
+    await page.goto('/');
+    await waitForApp(page);
+    await page.evaluate(() => window.__sideB.components.productsCtl.cards.forEach((card) => card.scrollIntoView()));
+    await page.waitForTimeout(300);
+
+    const report = await page.evaluate(() => {
+      const images = [...document.querySelectorAll('#productGrid img, #duo img, #lookRows img, #crewDeck img')];
+      return {
+        count: images.length,
+        missingSrc: images.filter((img) => !img.getAttribute('src')).length,
+        missingAlt: images.filter((img) => !img.alt || img.alt.trim().length < 3).length,
+        missingDims: images.filter((img) => !img.getAttribute('width') || !img.getAttribute('height')).length,
+        missingSrcset: images.filter((img) => !img.getAttribute('srcset')).length,
+        srcsets: images.map((img) => img.getAttribute('srcset') || '').slice(0, 3),
+      };
+    });
+    expect(report.count).toBeGreaterThan(30);
+    expect(report.missingSrc).toBe(0);
+    expect(report.missingAlt).toBe(0);
+    expect(report.missingDims).toBe(0);
+    expect(report.missingSrcset).toBe(0);
+    for (const srcset of report.srcsets) {
+      expect(srcset).toMatch(/480w/);
+      expect(srcset).toMatch(/800w/);
+      expect(srcset).toMatch(/1200w/);
+    }
+  });
+
+  test('videos are muted, inline, looping and have PiP / remote playback disabled', async ({ page }) => {
+    await page.goto('/');
+    await waitForApp(page);
+
+    const media = await page.evaluate(() => {
+      const describe = (video) => ({
+        muted: video.muted,
+        loop: video.loop,
+        playsInline: video.playsInline,
+        controls: video.controls,
+        autoplayAttr: video.hasAttribute('autoplay'),
+        pipDisabled: video.hasAttribute('disablepictureinpicture') && video.disablePictureInPicture === true,
+        remoteDisabled: video.hasAttribute('disableremoteplayback'),
+        controlsList: video.getAttribute('controlslist') || '',
+        poster: video.getAttribute('poster') || '',
+        src: video.getAttribute('src') || '',
+        sources: [...video.querySelectorAll('source')].map((source) => source.getAttribute('src')),
+      });
+      const hero = document.querySelector('#heroVideo');
+      const crew = document.querySelector('#crewDeck video');
+      return {
+        hero: describe(hero),
+        crew: crew ? describe(crew) : null,
+        crewVideos: document.querySelectorAll('#crewDeck video').length,
+      };
+    });
+
+    expect(media.hero.muted).toBe(true);
+    expect(media.hero.loop).toBe(true);
+    expect(media.hero.playsInline).toBe(true);
+    expect(media.hero.controls).toBe(false);
+    expect(media.hero.autoplayAttr).toBe(false);
+    expect(media.hero.pipDisabled).toBe(true);
+    expect(media.hero.remoteDisabled).toBe(true);
+    expect(media.hero.controlsList).toBe('nodownload noremoteplayback');
+    expect(media.hero.poster).toMatch(/hero-(desktop|mobile)-poster\.webp$/);
+    expect(media.hero.sources).toEqual(['media/videos/hero-desktop.mp4', 'media/videos/hero-mobile.mp4']);
+
+    expect(media.crewVideos).toBe(1);
+    expect(media.crew.muted).toBe(true);
+    expect(media.crew.loop).toBe(true);
+    expect(media.crew.autoplayAttr).toBe(false);
+    expect(media.crew.pipDisabled).toBe(true);
+    expect(media.crew.remoteDisabled).toBe(true);
+    expect(media.crew.poster).toMatch(/crew-skater-poster\.webp$/);
+    expect(media.crew.src).toBe('media/videos/crew-skater.mp4');
+    expect(media.crew.sources).toEqual([]);
+  });
+
+  test('product colourway swatches swap image, label and aria-pressed', async ({ page }) => {
+    await page.goto('/');
+    await waitForApp(page);
+    const card = page.locator('.product-card[data-product="og-runner"]');
+    await card.scrollIntoViewIfNeeded();
+
+    const swatches = card.locator('.swatch');
+    await expect(swatches).toHaveCount(2);
+    await expect(swatches.nth(0)).toHaveAttribute('aria-pressed', 'true');
+    await expect(card.locator('.product-label')).toHaveText('OG Runner — White / Navy');
+    const before = await card.locator('img').getAttribute('src');
+
+    await swatches.nth(1).click();
+    await expect(swatches.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(swatches.nth(0)).toHaveAttribute('aria-pressed', 'false');
+    await expect(card.locator('.product-label')).toHaveText('OG Runner — Cream / Grey');
+    const after = await card.locator('img').getAttribute('src');
+    expect(after).not.toBe(before);
+    expect(after).toContain('sneakers-pair');
+    const alt = await card.locator('img').getAttribute('alt');
+    expect(alt).toBe('OG Runner - Cream / Grey');
+  });
+
+  test('player menu opens, traps focus and closes with Escape', async ({ page }) => {
+    await page.goto('/');
+    await waitForApp(page);
+    const menu = page.locator('#playerMenu');
+    const openBtn = page.locator('#menuOpenBtn');
+    await expect(openBtn).toHaveAttribute('aria-expanded', 'false');
+
+    await openBtn.click();
+    await expect(menu).not.toHaveAttribute('hidden', '');
+    await expect(menu).toHaveAttribute('aria-hidden', 'false');
+    await expect(openBtn).toHaveAttribute('aria-expanded', 'true');
+    // Focus moves into the menu once the open transition finishes.
+    await expect
+      .poll(() => page.evaluate(() => document.querySelector('#playerMenu').contains(document.activeElement)))
+      .toBe(true);
+
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveAttribute('hidden', '');
+    await expect(openBtn).toHaveAttribute('aria-expanded', 'false');
+    await expect(openBtn).toBeFocused();
+  });
+
+  test('footer Legal and Credits buttons open native modal dialogs', async ({ page }) => {
+    await page.goto('/');
+    await waitForApp(page);
+
+    const legalBtn = page.locator('[data-dialog-open="legal"]');
+    await legalBtn.scrollIntoViewIfNeeded();
+    await legalBtn.click();
+    const legal = page.locator('dialog#legal');
+    await expect(legal).toHaveJSProperty('open', true);
+    await expect(legal.locator('#legalTitle')).toHaveText('Legal notice');
+    await page.keyboard.press('Escape');
+    await expect(legal).toHaveJSProperty('open', false);
+    await expect(legalBtn).toBeFocused();
+
+    const creditsBtn = page.locator('[data-dialog-open="credits"]');
+    await creditsBtn.click();
+    const credits = page.locator('dialog#credits');
+    await expect(credits).toHaveJSProperty('open', true);
+    await credits.locator('[data-dialog-close]').click();
+    await expect(credits).toHaveJSProperty('open', false);
+  });
+
+  test('crew deck advances with keyboard and marks only one slide active', async ({ page }) => {
+    await page.goto('/');
+    await waitForApp(page);
+    const section = page.locator('#crew');
+    await section.scrollIntoViewIfNeeded();
+    await expect(page.locator('#crewTotal')).toHaveText('06');
+    const next = page.locator('#crewNext');
+    await next.scrollIntoViewIfNeeded();
+    await next.click();
+    await expect(page.locator('#crewIndex')).toHaveText(/0[2-6]/);
+  });
+
+  test('skip link targets the collection and the page has one h1', async ({ page }) => {
+    await page.goto('/');
+    await waitForApp(page);
+    const info = await page.evaluate(() => ({
+      h1: document.querySelectorAll('h1').length,
+      skip: document.querySelector('.skip-link')?.getAttribute('href'),
+      collection: Boolean(document.querySelector('#collection')),
+      lang: document.documentElement.lang,
+    }));
+    expect(info.h1).toBe(1);
+    expect(info.skip).toBe('#collection');
+    expect(info.collection).toBe(true);
+    expect(info.lang).toBe('en');
+  });
+
+  test('the served HTML has no inline scripts, inline styles or inline handlers (CSP-safe)', async ({ request }) => {
+    const response = await request.get('/');
+    expect(response.ok()).toBe(true);
+    const html = await response.text();
+    expect(html).toMatch(/<script[^>]+src="\.?\/?assets\/[^"]+\.js"/);
+    expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i);
+    expect(html).not.toMatch(/<style[\s>]/i);
+    expect(html).not.toMatch(/\sstyle="/i);
+    expect(html).not.toMatch(/\son[a-z]+\s*=/i);
+    expect(html).not.toMatch(/javascript:/i);
+    expect(html).toMatch(/<link rel="preload"[^>]+fonts\/roboto-flex-latin-var\.woff2/);
+  });
+});

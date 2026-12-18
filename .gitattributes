@@ -1,0 +1,22 @@
+# Normalise text files to UTF-8 without BOM and LF line endings.
+* text=auto eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Binary assets: never convert line endings or diff as text.
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.avif binary
+*.mp4 binary
+*.webm binary
+*.woff2 binary
+*.ico binary
+package-lock.json -diff linguist-generated=true

@@ -1,0 +1,169 @@
+/* SIDE B CLUB — shared interface pieces: scroll progress line, native
+   dialogs (legal notice / credits) and the footer developer credit. */
+
+/* ---- scroll progress line (fixed, 3px, drawn along the top edge) ---- */
+.scroll-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 295;
+  height: 3px;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--scroll-progress, 0));
+  background: var(--ink);
+  will-change: transform;
+}
+html.is-reduced-motion .scroll-progress {
+  background: var(--ink);
+}
+
+/* ---- native <dialog> panels ---- */
+.site-dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(80svh, 720px);
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--beige);
+  color: var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+  overflow: hidden;
+}
+.site-dialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+.site-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: dialog-in 0.22s var(--ease);
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.site-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  background: var(--yellow);
+  border-bottom: 2px solid var(--ink);
+}
+.site-dialog-title {
+  margin: 0;
+  font-size: clamp(18px, 2.2vw, 26px);
+  font-weight: var(--weight-display);
+  font-stretch: var(--stretch-display);
+  font-variation-settings:
+    'wdth' 33,
+    'wght' 535;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.site-dialog-close {
+  min-height: 40px;
+  padding: 10px 16px;
+  background: var(--page);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.site-dialog-close:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.site-dialog-body {
+  padding: 20px 22px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.site-dialog-body p {
+  margin: 0 0 12px;
+  text-wrap: pretty;
+}
+.site-dialog-body p:last-child {
+  margin-bottom: 0;
+}
+.site-dialog-body h3 {
+  margin: 18px 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.site-dialog-body h3:first-child {
+  margin-top: 0;
+}
+.site-dialog-body ul {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.site-dialog-body li {
+  margin: 0 0 6px;
+}
+.site-dialog-body a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-dialog[open] {
+    animation: none;
+  }
+}
+html.is-reduced-motion .site-dialog[open] {
+  animation: none;
+}
+
+/* ---- footer colophon: notice/credits buttons + developer credit ---- */
+.foot-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 18px;
+  margin-top: clamp(10px, 1.4svh, 16px);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.foot-legal-btn {
+  padding: 4px 2px;
+  color: var(--section-fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.foot-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--section-fg);
+}
+.foot-credit a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.foot-credit a:hover {
+  text-decoration-thickness: 2px;
+}
+.no-js .foot-legal-btn {
+  display: none;
+}

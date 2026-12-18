@@ -1,0 +1,307 @@
+﻿/* SIDE B CLUB - cassette-player section menu with per-tape theme presets.
+   Each of the four tapes owns a pair: outer background colour + sunset disc
+   colour (eight distinct palette tokens across the four themes). */
+
+.player-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5vh;
+  overflow: hidden;
+  /* The overlay scrolls on short / narrow screens without a visible scrollbar. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  isolation: isolate;
+  color: var(--menu-fg, var(--ink));
+  background-color: var(--menu-bg, var(--blue));
+  --menu-focus: var(--ink);
+  transition:
+    background-color 0.45s var(--ease),
+    color 0.45s var(--ease);
+}
+/* ---- theme pairs: blue, yellow, green, orange ---- */
+.player-menu[data-menu-theme='blue'] {
+  --menu-bg: var(--blue);
+  --menu-fg: var(--ink);
+  --menu-sky: var(--beige);
+  --menu-stripe: var(--pink-200);
+  --menu-focus: var(--ink);
+}
+.player-menu[data-menu-theme='yellow'] {
+  --menu-bg: var(--yellow);
+  --menu-fg: var(--ink);
+  --menu-sky: var(--pink-200);
+  --menu-stripe: var(--beige);
+  --menu-focus: var(--ink);
+}
+.player-menu[data-menu-theme='green'] {
+  --menu-bg: var(--green);
+  --menu-fg: var(--page);
+  --menu-sky: var(--page);
+  --menu-stripe: var(--yellow);
+  --menu-focus: var(--yellow);
+}
+.player-menu[data-menu-theme='orange'] {
+  --menu-bg: var(--orange);
+  --menu-fg: var(--ink);
+  --menu-sky: var(--pink-100);
+  --menu-stripe: var(--pink-200);
+  --menu-focus: var(--ink);
+}
+.player-menu::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+/* The tape deck is a real scroll container with Lenis left in charge of the
+   page behind it: wheel/touch scrolling inside the overlay never chains. */
+.player-menu {
+  overscroll-behavior: contain;
+}
+.player-menu :focus-visible {
+  outline-color: var(--menu-focus);
+}
+
+/* ---- top bar: Close left, logo centre, Shop right ---- */
+.menu-topbar {
+  position: absolute;
+  z-index: 12;
+  inset: 0 0 auto 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  padding: 40px var(--gutter) 0;
+  pointer-events: none;
+}
+.menu-topbar > * {
+  pointer-events: auto;
+}
+.menu-close {
+  grid-column: 1;
+  justify-self: start;
+  min-height: 44px;
+}
+.menu-logo {
+  grid-column: 2;
+  justify-self: center;
+  display: block;
+  text-decoration: none;
+}
+.menu-logo .wordmark {
+  font-size: clamp(30px, 4vw, 56px);
+}
+/* Yellow ink on the green sunset is only ~2.4:1; filling and outlining the
+   menu wordmark in the page colour keeps it AA-readable on green. */
+.player-menu[data-menu-theme='green'] .menu-logo .wordmark {
+  color: var(--page);
+  -webkit-text-stroke-color: var(--page);
+}
+.menu-shop {
+  grid-column: 3;
+  justify-self: end;
+  min-height: 44px;
+}
+
+/* ---- sunset disc behind the deck ---- */
+.menu-sunset {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 46%;
+  width: min(84vw, 78vh);
+  max-width: 840px;
+  min-width: 260px;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--menu-sky);
+  pointer-events: none;
+  transition: background-color 0.45s var(--ease);
+  box-shadow: 0 0 0 clamp(8px, 1vw, 16px) color-mix(in srgb, var(--menu-sky) 32%, transparent);
+}
+.menu-sunset span[data-sky='0'] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26%;
+  background: repeating-linear-gradient(180deg, transparent 0 16px, var(--menu-stripe) 16px 20px);
+  opacity: 0.9;
+  transition: background 0.45s var(--ease);
+}
+
+/* ---- satellites: sparse, fully inside the viewport, no cropping ---- */
+.menu-deco {
+  position: absolute;
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+}
+.menu-deco--palm {
+  display: none;
+}
+.menu-deco--bolt {
+  top: 20vh;
+  left: 5vw;
+  width: clamp(54px, 5.2vw, 96px);
+}
+.menu-deco--donut {
+  top: 17vh;
+  right: 5.5vw;
+  width: clamp(64px, 6.4vw, 118px);
+}
+.menu-deco--star {
+  top: 14vh;
+  right: 22vw;
+  width: clamp(40px, 4vw, 74px);
+}
+.menu-deco--sun {
+  left: 4.5vw;
+  top: auto;
+  bottom: 15vh;
+  width: clamp(58px, 5.6vw, 104px);
+}
+.menu-deco--orb {
+  left: 19vw;
+  top: auto;
+  bottom: 11vh;
+  width: clamp(48px, 4.8vw, 88px);
+}
+.menu-deco--note {
+  right: 5vw;
+  top: auto;
+  bottom: 14vh;
+  width: clamp(54px, 5.4vw, 100px);
+  color: var(--menu-fg, var(--ink));
+}
+
+/* ---- tape deck ---- */
+.tape-deck {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.7vw, 26px);
+  width: min(1200px, 90vw);
+  margin-bottom: clamp(90px, 16vh, 190px);
+}
+/* Stable hit area vs moving artwork (section 5 fix): the outer button never
+   takes a hover/focus transform, so its box (and the pointer target) stays
+   put. GSAP only ever animates the outer button while the menu opens, picks
+   or closes; hover/focus lift and tilt live on the inner wrapper. That split
+   removes the pointer-enter / pointer-leave jitter where the lifted tape
+   moved out from under the cursor and snapped back in a loop. */
+.tape-card {
+  position: relative;
+  width: 23%;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  color: var(--menu-fg);
+  cursor: pointer;
+  transition: opacity 0.25s var(--ease);
+}
+.tape-card:focus-visible {
+  outline: 3px solid var(--menu-focus);
+  outline-offset: 6px;
+}
+.tape-card.is-current {
+  z-index: 2;
+}
+.tape-inner {
+  position: relative;
+  display: block;
+  transition: transform 0.3s var(--ease);
+  pointer-events: none;
+}
+.tape-card:nth-child(odd):focus-visible .tape-inner {
+  transform: translateY(-20%) rotate(-5deg);
+}
+.tape-card:nth-child(even):focus-visible .tape-inner {
+  transform: translateY(-20%) rotate(5deg);
+}
+@media (hover: hover) {
+  .tape-card:nth-child(odd):hover .tape-inner,
+  .tape-card:nth-child(odd).is-current .tape-inner {
+    transform: translateY(-20%) rotate(-5deg);
+  }
+  .tape-card:nth-child(even):hover .tape-inner,
+  .tape-card:nth-child(even).is-current .tape-inner {
+    transform: translateY(-20%) rotate(5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tape-inner {
+    transition: none;
+  }
+}
+.tape-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+/* Reel rings: 2 s linear spin, paused until the tape is hovered/focused. */
+@keyframes tape-reel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.tape-reel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tape-reel-spin 2s linear infinite;
+  animation-play-state: paused;
+}
+.tape-card:focus-visible .tape-reel {
+  animation-play-state: running;
+}
+@media (hover: hover) {
+  .tape-card:hover .tape-reel {
+    animation-play-state: running;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tape-reel {
+    animation: none;
+  }
+}
+/* Label sits on the dark strip drawn into the cassette illustration. */
+.tape-label {
+  position: absolute;
+  left: 13.5%;
+  right: 12.5%;
+  top: 15.2%;
+  height: 13.4%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--page);
+  font-size: clamp(8px, 0.9vw, 12px);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.player-body {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: -2vw;
+  transform: translateX(-50%);
+  width: clamp(150px, 16vw, 230px);
+  height: auto;
+  pointer-events: none;
+}

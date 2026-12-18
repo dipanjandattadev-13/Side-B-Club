@@ -1,0 +1,36 @@
+/* SIDE B CLUB — Lenis smooth-scroll base styles.
+   Mirrors lenis/dist/lenis.css so the stylesheet ships with our own bundle
+   instead of an extra import from node_modules. Lenis adds `.lenis` to <html>
+   only while smooth scrolling is active (never under reduced motion). */
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch],
+.lenis [data-lenis-prevent-vertical],
+.lenis [data-lenis-prevent-horizontal] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+.lenis.lenis-autoToggle {
+  transition-property: overflow;
+  transition-duration: 1ms;
+  transition-behavior: allow-discrete;
+}
+
+/* The page scrolls through Lenis / native scrollbars stay invisible. */
+html.lenis {
+  scrollbar-width: none;
+}

@@ -1,0 +1,122 @@
+﻿/* SIDE B CLUB ΓÇö design tokens (single source of truth for colour values).
+   Palette roles (nine):
+     pink-100 #EDE2E0  pink-200 #D77F98  yellow #E4C85E  green #3A735F
+     orange   #E39A68  blue     #8DA9C1  beige  #E7DCC6  ink   #293237
+     page     #F5F0E7
+   Every other stylesheet and all JS/SVG reference these custom properties.
+   Contrast rules (WCAG AA) encoded in theme presets and validated by
+   src/content/validation.js: ink on green is 2.36:1 (never), page on green is
+   4.87:1 (body text), beige on green is 4.07:1 (large text only), ink on
+   pink-200 is 4.60:1, pink-200 on page is 2.51:1 (never text). */
+
+:root {
+  --pink-100: #ede2e0;
+  --pink-200: #d77f98;
+  --yellow: #e4c85e;
+  --green: #3a735f;
+  --orange: #e39a68;
+  --blue: #8da9c1;
+  --beige: #e7dcc6;
+  --ink: #293237;
+  --page: #f5f0e7;
+
+  /* derived roles ΓÇö colour-mixes and alpha only, never new literal colours */
+  --skin: color-mix(in srgb, var(--orange) 46%, var(--beige));
+  --ink-06: color-mix(in srgb, var(--ink) 6%, transparent);
+  --ink-10: color-mix(in srgb, var(--ink) 10%, transparent);
+  --ink-16: color-mix(in srgb, var(--ink) 16%, transparent);
+  --ink-25: color-mix(in srgb, var(--ink) 25%, transparent);
+  --ink-45: color-mix(in srgb, var(--ink) 45%, transparent);
+  --page-14: color-mix(in srgb, var(--page) 14%, transparent);
+  --page-20: color-mix(in srgb, var(--page) 20%, transparent);
+  --page-55: color-mix(in srgb, var(--page) 55%, transparent);
+  --shadow-soft: color-mix(in srgb, var(--ink) 22%, transparent);
+  --shadow-lift: color-mix(in srgb, var(--ink) 38%, transparent);
+
+  /* type */
+  --font-sans: 'Roboto Flex', 'Roboto Flex Fallback', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --weight-display: 535;
+  --stretch-display: 33%;
+  --gutter: 8.33vw;
+  --title-100: 14vw;
+  --title-200: 5vw;
+  --artist-title: 7.64vw;
+
+  /* shape / motion */
+  --radius: 10px;
+  --pill-shadow: 4px 4px 0 var(--ink);
+  --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+
+  /* defaults (page theme) */
+  --section-bg: var(--page);
+  --section-fg: var(--ink);
+  --section-accent: var(--ink);
+  --focus-ring: var(--ink);
+  --grid-line: var(--ink-10);
+}
+
+/* ==== approved section theme presets ==== */
+[data-theme='page'] {
+  --section-bg: var(--page);
+  --section-fg: var(--ink);
+  --section-accent: var(--ink);
+  --focus-ring: var(--ink);
+  --grid-line: var(--ink-10);
+}
+[data-theme='beige'] {
+  --section-bg: var(--beige);
+  --section-fg: var(--ink);
+  --section-accent: var(--ink);
+  --focus-ring: var(--ink);
+  --grid-line: var(--ink-10);
+}
+[data-theme='pink100'] {
+  --section-bg: var(--pink-100);
+  --section-fg: var(--ink);
+  --section-accent: var(--ink);
+  --focus-ring: var(--ink);
+  --grid-line: var(--ink-10);
+}
+[data-theme='pink200'] {
+  --section-bg: var(--pink-200);
+  --section-fg: var(--ink);
+  --section-accent: var(--ink);
+  --focus-ring: var(--ink);
+  --grid-line: var(--ink-10);
+}
+[data-theme='blue'] {
+  --section-bg: var(--blue);
+  --section-fg: var(--ink);
+  --section-accent: var(--ink);
+  --focus-ring: var(--ink);
+  --grid-line: var(--ink-10);
+}
+[data-theme='yellow'] {
+  --section-bg: var(--yellow);
+  --section-fg: var(--ink);
+  --section-accent: var(--ink);
+  --focus-ring: var(--ink);
+  --grid-line: var(--ink-10);
+}
+[data-theme='orange'] {
+  --section-bg: var(--orange);
+  --section-fg: var(--ink);
+  --section-accent: var(--ink);
+  --focus-ring: var(--ink);
+  --grid-line: var(--ink-10);
+}
+/* green sections always use light text (page = 4.87:1; beige is large-text only) */
+[data-theme='green'] {
+  --section-bg: var(--green);
+  --section-fg: var(--page);
+  --section-accent: var(--yellow);
+  --focus-ring: var(--yellow);
+  --grid-line: var(--page-20);
+}
+[data-theme='ink'] {
+  --section-bg: var(--ink);
+  --section-fg: var(--page);
+  --section-accent: var(--yellow);
+  --focus-ring: var(--yellow);
+  --grid-line: var(--page-20);
+}

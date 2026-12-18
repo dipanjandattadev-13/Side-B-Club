@@ -1,0 +1,17 @@
+node_modules
+dist
+test-results
+coverage
+playwright-report
+blob-report
+package-lock.json
+
+# generated / binary assets
+public/media
+public/content
+public/icons/*.png
+public/fonts
+content/media.generated.json
+
+# large generated SVG data file
+src/art/stitch-art.js

@@ -1,0 +1,151 @@
+/* ============ rider scene ============ */
+.rider {
+  position: relative;
+  height: 150svh;
+  min-height: 1180px;
+  overflow: clip;
+  isolation: isolate;
+}
+.rider-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+.rider-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46%;
+  height: 120px;
+  background: repeating-linear-gradient(180deg, transparent 0 20px, var(--page-55) 20px 24px);
+}
+.rider-band--2 {
+  top: 52%;
+  height: 210px;
+  opacity: 0.55;
+}
+.rider-sun {
+  position: absolute;
+  z-index: 1;
+  right: 3vw;
+  top: 38%;
+  width: clamp(200px, 30vw, 460px);
+  height: auto;
+}
+.rider-grid {
+  position: absolute;
+  z-index: 1;
+  left: 14vw;
+  top: 24%;
+  width: clamp(240px, 40vw, 620px);
+  height: auto;
+}
+.rider-grid-lines {
+  stroke: var(--pink-200);
+  stroke-width: 1.4;
+  opacity: 0.75;
+}
+.rider-palm {
+  position: absolute;
+  z-index: 2;
+}
+.rider-palm--back {
+  left: 1vw;
+  top: 52%;
+  width: clamp(96px, 14vw, 210px);
+  height: auto;
+}
+/* One angled bolt sits left of centre in the lower empty third and rises
+   from the section's bottom edge as the scene scrolls (see index.html
+   data-fly y:60vh,-5vh), clearing the title icons above. */
+.rider-bolt {
+  position: absolute;
+  z-index: 2;
+  left: 36vw;
+  top: 64%;
+  width: clamp(64px, 7.5vw, 142px);
+  height: auto;
+  color: var(--yellow);
+  pointer-events: none;
+}
+.rider-bolt use {
+  transform: rotate(16deg);
+  transform-origin: center;
+  transform-box: fill-box;
+}
+/* two deliberate title accents: star top-right, donut top-left beside the
+   first word; they drift gently in parallax as the scene scrolls. */
+.rider-deco {
+  position: absolute;
+  z-index: 2;
+  height: auto;
+  pointer-events: none;
+}
+/* Star and donut frame the headline's top corners like a pair of quote
+   marks across the sky. */
+.rider-deco--star {
+  right: 4vw;
+  top: 13%;
+  width: clamp(56px, 6.5vw, 130px);
+  color: var(--page);
+}
+.rider-deco--donut {
+  left: 6vw;
+  top: 16%;
+  width: clamp(56px, 7vw, 140px);
+  color: var(--pink-200);
+}
+/* "On tape": a cassette parks just past the end of the second title line and
+   a music note floats off the left of it, flanking "ON TAPE" instead of
+   gathering at the foot of the scene where the skater rides. */
+.rider-pops {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+.rider-pop {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+}
+.rider-pop--cassette {
+  left: 65vw;
+  top: 32%;
+  width: clamp(80px, 6.8vw, 132px);
+}
+.rider-pop--note {
+  left: 23vw;
+  top: 35%;
+  width: clamp(60px, 5.4vw, 104px);
+  color: var(--yellow);
+}
+.rider-copy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12%;
+  z-index: 4;
+  padding: 0 5vw;
+  text-align: center;
+}
+.rider-track {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  bottom: 4%;
+  width: clamp(280px, 35vw, 530px);
+  will-change: transform;
+}
+.rider-figure {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.rider-figure .skater-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}

@@ -1,0 +1,33 @@
+/* SIDE B CLUB — no-JavaScript fallback.
+   Loaded only inside <noscript>. Reveals the document at once (the loader
+   overlay is hidden), hides JS-only controls, and lets the page scroll
+   natively with its scrollbar visible. Everything else on the page — story,
+   photos, footer links — is plain HTML that already works. */
+
+html.is-loading body {
+  opacity: 1 !important;
+  animation: none !important;
+}
+.loader,
+.nav-pill--menu,
+.menu-close,
+.foot-legal-btn,
+#playerMenu,
+.scroll-progress {
+  display: none !important;
+}
+html,
+body {
+  overflow-y: auto !important;
+  scrollbar-width: auto !important;
+  -ms-overflow-style: auto !important;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: initial !important;
+  width: auto !important;
+  height: auto !important;
+}
+.js .split-lines:not(.is-split) {
+  opacity: 1;
+}

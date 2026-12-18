@@ -1,0 +1,239 @@
+﻿/* SIDE B CLUB ΓÇö header, logo lockup, footer */
+
+.topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 290;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  padding: 40px var(--gutter) 0;
+  pointer-events: none;
+}
+.topbar > * {
+  pointer-events: auto;
+}
+.topbar .nav-pill--menu {
+  grid-column: 1;
+  justify-self: start;
+}
+.logo {
+  grid-column: 2;
+  justify-self: center;
+  display: block;
+  width: 200px;
+  text-align: center;
+}
+.nav-right {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* header logo lockup */
+.wordmark {
+  display: block;
+  font-weight: var(--weight-display);
+  font-stretch: var(--stretch-display);
+  font-variation-settings:
+    'wdth' 33,
+    'wght' 535;
+  text-transform: uppercase;
+  white-space: nowrap;
+  line-height: 0.78;
+  color: var(--yellow);
+  -webkit-text-stroke: 4px var(--ink);
+  paint-order: stroke fill;
+  letter-spacing: -0.012em;
+}
+.logo .wordmark {
+  font-size: clamp(32px, 4.2vw, 56px);
+}
+
+/* ============ footer ============ */
+/* Reference-style close: one full-bleed pink-200 panel with a slanted band
+   of fine cream cross-hatching behind the stacked wordmark, four spinning
+   sticker icons in the corners, numbered yellow pill links along the bottom
+   edge and a small legal colophon. Fits in one viewport at every size. */
+.site-foot {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(72px, 9svh, 112px) var(--gutter) clamp(18px, 2.6svh, 34px);
+  background: var(--section-bg);
+  color: var(--section-fg);
+  overflow: clip;
+  isolation: isolate;
+}
+/* Slanted diamond-grid graphic: two crossing sets of cream hairlines
+   clipped into a wide diagonal band running behind the wordmark. */
+.site-foot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0 34px, var(--page-55) 34px 35.5px),
+    repeating-linear-gradient(-45deg, transparent 0 34px, var(--page-55) 34px 35.5px);
+  clip-path: polygon(46% 0, 100% 0, 54% 100%, 0 100%);
+  opacity: 0.8;
+}
+.foot-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.3vw, 26px);
+  width: 100%;
+}
+.site-foot > * {
+  position: relative;
+  z-index: 1;
+}
+.site-foot .foot-deco {
+  position: absolute;
+  z-index: 2;
+}
+/* Footer wordmark: a wide, heavy two-line lockup, deliberately different
+   from the condensed stroked header logo. "SIDE B" sits left and "CLUB"
+   tucks under it flush right in the accent yellow. */
+.foot-word {
+  margin: 0;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-weight: 800;
+  font-stretch: 78%;
+  font-variation-settings:
+    'wdth' 78,
+    'wght' 800;
+  font-size: clamp(56px, min(17vw, 26svh), 320px);
+  line-height: 0.78;
+  letter-spacing: -0.028em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--section-fg);
+}
+.foot-word-line {
+  display: block;
+  white-space: nowrap;
+}
+.foot-word-line--accent {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--section-accent);
+}
+/* The U in CLUB is the original music-note symbol (native colours kept)
+   turned upside down: its joined stems read as a U. Sized to cap height
+   and spaced evenly between the L and the B. A slow bob and gentle sway
+   keep it floating in place like the skater's idle pose. */
+.foot-word-note {
+  flex: none;
+  width: auto;
+  height: 0.72em;
+  margin: 0 0.045em 0 0.03em;
+  transform: rotate(180deg);
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: foot-note-float 4.8s ease-in-out infinite;
+}
+@keyframes foot-note-float {
+  0%,
+  100% {
+    transform: translateY(-0.03em) rotate(176.5deg);
+  }
+  50% {
+    transform: translateY(0.04em) rotate(183.5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foot-word-note {
+    animation: none;
+  }
+}
+html.is-reduced-motion .foot-word-note {
+  animation: none;
+}
+.foot-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(12px, 1.15vw, 17px);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--section-fg);
+}
+/* Two small diamonds flank the tagline, echoing the site's rotated motifs. */
+.foot-tag::before,
+.foot-tag::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--ink);
+  transform: rotate(45deg);
+}
+/* Bottom row: the site's chunky yellow pill buttons, then a compact
+   balanced legal colophon. */
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(12px, 1.8vw, 24px);
+  margin-top: clamp(18px, 4svh, 40px);
+}
+.foot-links .nav-pill {
+  min-height: 42px;
+  padding: 10px 20px;
+  font-size: clamp(12px, 0.95vw, 14px);
+}
+.foot-note {
+  max-width: 86ch;
+  margin: clamp(12px, 1.8svh, 20px) 0 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--section-fg);
+}
+.foot-deco {
+  position: absolute;
+  pointer-events: none;
+}
+/* Four satellites sit in the panel corners around the stacked wordmark;
+   each spins slowly in place (data-spin) while drifting gently with the
+   scroll. They keep their original multi-colour artwork. */
+.foot-deco--star {
+  left: 4.5vw;
+  top: 16%;
+  width: clamp(52px, 6vw, 124px);
+}
+.foot-deco--donut {
+  right: 4.5vw;
+  top: 11%;
+  width: clamp(72px, 8.4vw, 168px);
+}
+.foot-deco--bolt {
+  left: 6vw;
+  bottom: 18%;
+  width: clamp(52px, 6.2vw, 124px);
+}
+.foot-deco--cassette {
+  right: 6vw;
+  bottom: 14%;
+  width: clamp(74px, 8.2vw, 164px);
+}

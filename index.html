@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="en" class="no-js is-loading">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>SIDE B CLUB — GOOD TIMES IN MOTION.</title>
+    <meta
+      name="description"
+      content="SIDE B CLUB — Good times in motion. Retro sportswear, skate energy and cassette-tape nostalgia."
+    />
+    <meta name="author" content="Datta13" />
+    <meta name="theme-color" content="#f5f0e7" />
+    <link rel="canonical" href="https://side-b-club.vercel.app/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SIDE B CLUB" />
+    <meta property="og:title" content="SIDE B CLUB" />
+    <meta property="og:description" content="GOOD TIMES IN MOTION." />
+    <meta property="og:url" content="https://side-b-club.vercel.app/" />
+    <meta property="og:image" content="https://side-b-club.vercel.app/media/share/og-cover.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="SIDE B CLUB — a skater in a yellow shirt holding a board in an alley" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SIDE B CLUB" />
+    <meta name="twitter:description" content="GOOD TIMES IN MOTION." />
+    <meta name="twitter:image" content="https://side-b-club.vercel.app/media/share/og-cover.jpg" />
+
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link
+      rel="icon"
+      id="siteFavicon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23e4c85e' stroke='%23293237' stroke-width='2'/%3E%3Ccircle cx='11' cy='16' r='4' fill='none' stroke='%23293237' stroke-width='2'/%3E%3Ccircle cx='21' cy='16' r='4' fill='none' stroke='%23293237' stroke-width='2'/%3E%3C/svg%3E"
+    />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="preload" href="fonts/roboto-flex-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+    <noscript>
+      <link rel="stylesheet" href="/noscript.css" />
+    </noscript>
+  </head>
+  <body>
+    <div id="art-defs"></div>
+
+    <!-- First-load loader: a small cassette that fades out once the app,
+         font and hero poster are ready (see src/features/loader.js). -->
+    <div class="loader" id="siteLoader" aria-hidden="true">
+      <div class="loader-inner">
+        <svg class="loader-tape" viewBox="0 0 160 100" focusable="false">
+          <rect x="4" y="4" width="152" height="92" rx="12" fill="var(--yellow)" stroke="var(--ink)" stroke-width="4" />
+          <rect x="24" y="22" width="112" height="40" rx="8" fill="var(--page)" stroke="var(--ink)" stroke-width="4" />
+          <g class="loader-reel">
+            <circle cx="54" cy="42" r="13" fill="none" stroke="var(--ink)" stroke-width="4" />
+            <circle cx="54" cy="30" r="2.6" fill="var(--ink)" />
+            <circle cx="54" cy="54" r="2.6" fill="var(--ink)" />
+            <circle cx="42" cy="42" r="2.6" fill="var(--ink)" />
+            <circle cx="66" cy="42" r="2.6" fill="var(--ink)" />
+          </g>
+          <g class="loader-reel loader-reel--b">
+            <circle cx="106" cy="42" r="13" fill="none" stroke="var(--ink)" stroke-width="4" />
+            <circle cx="106" cy="30" r="2.6" fill="var(--ink)" />
+            <circle cx="106" cy="54" r="2.6" fill="var(--ink)" />
+            <circle cx="94" cy="42" r="2.6" fill="var(--ink)" />
+            <circle cx="118" cy="42" r="2.6" fill="var(--ink)" />
+          </g>
+          <path d="M40 82h80l10 12H30z" fill="var(--ink)" opacity="0.85" />
+        </svg>
+        <p class="loader-word">SIDE B CLUB</p>
+        <div class="loader-bar"><span></span></div>
+      </div>
+    </div>
+
+    <div class="scroll-progress" aria-hidden="true"></div>
+
+    <a class="skip-link" href="#collection">Skip to collection</a>
+    <noscript>
+      <p class="noscript-note">
+        JavaScript is off. The story, photos and footer still work; the interactive product collection, crew deck and
+        lookbook need JavaScript to render.
+      </p>
+    </noscript>
+
+    <!-- ================= HEADER ================= -->
+    <header class="topbar" id="siteHeader">
+      <button
+        class="nav-pill nav-pill--menu"
+        id="menuOpenBtn"
+        type="button"
+        aria-controls="playerMenu"
+        aria-expanded="false"
+      >
+        <span class="burger" aria-hidden="true">
+          <span></span>
+          <span></span>
+        </span>
+        <span class="nav-label" id="menuBtnLabel">Menu</span>
+      </button>
+      <a class="logo" href="#top" aria-label="SIDE B CLUB home">
+        <span class="wordmark">SIDE B CLUB</span>
+      </a>
+      <div class="nav-right">
+        <a class="nav-pill nav-pill--shop" id="collectionCta" href="#collection">Explore collection</a>
+      </div>
+    </header>
+
+    <!-- ================= PLAYER MENU ================= -->
+    <div
+      class="player-menu"
+      id="playerMenu"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Section menu"
+      hidden
+      aria-hidden="true"
+      inert
+      data-menu-theme="blue"
+      data-tint="blue"
+    >
+      <div class="menu-topbar">
+        <button class="nav-pill menu-close" id="menuCloseBtn" type="button" aria-label="Close menu">Close</button>
+        <a class="menu-logo" href="#top" aria-label="SIDE B CLUB home">
+          <span class="wordmark">SIDE B CLUB</span>
+        </a>
+        <a class="nav-pill nav-pill--shop menu-shop" id="menuShopBtn" href="#collection">Explore collection</a>
+      </div>
+      <div class="menu-sunset" aria-hidden="true">
+        <span data-sky="0"></span>
+      </div>
+      <svg
+        class="menu-deco menu-deco--bolt"
+        viewBox="0 0 393 600"
+        aria-hidden="true"
+        focusable="false"
+        data-spin="-1.7"
+      >
+        <use href="#sym-bolt" />
+      </svg>
+      <svg class="menu-deco menu-deco--orb" viewBox="0 0 596 600" aria-hidden="true" focusable="false" data-spin="1.2">
+        <use href="#sym-orb" />
+      </svg>
+      <svg
+        class="menu-deco menu-deco--palm"
+        viewBox="0 0 483 600"
+        aria-hidden="true"
+        focusable="false"
+        data-spin="-0.8"
+      >
+        <use href="#sym-palm" />
+      </svg>
+      <svg
+        class="menu-deco menu-deco--donut"
+        viewBox="0 0 598 600"
+        aria-hidden="true"
+        focusable="false"
+        data-spin="1.8"
+      >
+        <use href="#sym-donut-alt" />
+      </svg>
+      <svg
+        class="menu-deco menu-deco--star"
+        viewBox="0 0 541 600"
+        aria-hidden="true"
+        focusable="false"
+        data-spin="-2.4"
+      >
+        <use href="#sym-star" />
+      </svg>
+      <svg class="menu-deco menu-deco--sun" viewBox="0 0 594 600" aria-hidden="true" focusable="false" data-spin="0.7">
+        <use href="#sym-sun" />
+      </svg>
+      <svg class="menu-deco menu-deco--note" viewBox="0 0 537 600" aria-hidden="true" focusable="false" data-spin="1.5">
+        <use href="#sym-note" />
+      </svg>
+
+      <nav class="tape-deck" aria-label="Sections">
+        <button class="tape-card" type="button" data-goto="#collection" data-tape-theme="blue">
+          <span class="tape-inner">
+            <svg viewBox="0 0 818 536" class="tape-art" data-art="" aria-hidden="true" focusable="false"></svg>
+            <span class="tape-label">The Collection</span>
+          </span>
+        </button>
+        <button class="tape-card" type="button" data-goto="#maker" data-tape-theme="yellow">
+          <span class="tape-inner">
+            <svg viewBox="0 0 818 536" class="tape-art" data-art="" aria-hidden="true" focusable="false"></svg>
+            <span class="tape-label">Meet the Maker</span>
+          </span>
+        </button>
+        <button class="tape-card" type="button" data-goto="#behind" data-tape-theme="green">
+          <span class="tape-inner">
+            <svg viewBox="0 0 818 536" class="tape-art" data-art="" aria-hidden="true" focusable="false"></svg>
+            <span class="tape-label">Behind the Club</span>
+          </span>
+        </button>
+        <button class="tape-card" type="button" data-goto="#lookbook" data-tape-theme="orange">
+          <span class="tape-inner">
+            <svg viewBox="0 0 818 536" class="tape-art" data-art="" aria-hidden="true" focusable="false"></svg>
+            <span class="tape-label">Lookbook</span>
+          </span>
+        </button>
+      </nav>
+
+      <svg class="player-body" id="playerBody" viewBox="0 0 417 600" aria-hidden="true" focusable="false"></svg>
+    </div>
+
+    <main id="top">
+      <!-- ================= HERO ================= -->
+      <section class="hero" id="hero" data-theme="page" aria-label="SIDE B CLUB hero" data-decor-start="top top">
+        <h1 class="sr-only" id="heroTitle">SIDE B CLUB — GOOD TIMES IN MOTION</h1>
+        <div class="hero-stage">
+          <div class="hero-decos" aria-hidden="true">
+            <svg
+              class="hero-deco hero-deco--orb"
+              viewBox="0 0 596 600"
+              aria-hidden="true"
+              focusable="false"
+              data-fly="y:0,-100;x:0,20vw;rotate:0,120"
+              data-spin="1.2"
+            >
+              <use href="#sym-orb" />
+            </svg>
+            <svg
+              class="hero-deco hero-deco--donut"
+              viewBox="0 0 598 600"
+              aria-hidden="true"
+              focusable="false"
+              data-spin="1.6"
+            >
+              <use href="#sym-donut" />
+            </svg>
+            <svg
+              class="hero-deco hero-deco--bolt"
+              viewBox="0 0 393 600"
+              aria-hidden="true"
+              focusable="false"
+              data-fly="y:0,-100;x:0,-300"
+            >
+              <use href="#sym-bolt" />
+            </svg>
+            <svg
+              class="hero-deco hero-deco--donut2"
+              viewBox="0 0 598 600"
+              aria-hidden="true"
+              focusable="false"
+              data-fly="y:0,40vh;x:0,20vw;rotate:0,30"
+              data-spin="0.9"
+            >
+              <use href="#sym-donut-alt" />
+            </svg>
+            <svg
+              class="hero-deco hero-deco--star"
+              viewBox="0 0 541 600"
+              aria-hidden="true"
+              focusable="false"
+              data-spin="-2.1"
+            >
+              <use href="#sym-star" />
+            </svg>
+          </div>
+          <div class="hero-visual" id="heroVisual">
+            <video
+              class="hero-video"
+              id="heroVideo"
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              poster="media/photos/hero-desktop-poster.webp"
+              width="1920"
+              height="1080"
+              disablepictureinpicture
+              disableremoteplayback
+              controlslist="nodownload noremoteplayback"
+              tabindex="-1"
+              aria-hidden="true"
+            >
+              <source media="(min-width: 1024px)" src="media/videos/hero-desktop.mp4" type="video/mp4" />
+              <source src="media/videos/hero-mobile.mp4" type="video/mp4" />
+            </video>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INTRO STATEMENT ================= -->
+      <section class="intro" id="intro" data-theme="beige" aria-label="Introduction">
+        <div class="intro-grid" aria-hidden="true"></div>
+        <div class="intro-head">
+          <h2 class="u-title-100 split-lines reveal" id="introTitle">
+            <span class="split-target">VOL. 01</span>
+            <br />
+            <span class="split-target">PRESS PLAY / ON SIDE B</span>
+          </h2>
+        </div>
+        <!-- Four deliberate accents around the headline: a star to the left,
+             the orb above the top-right corner, the donut overlapping the
+             bottom-left corner, and a small music note low in the
+             bottom-right corner so the corner stays quiet before the rider
+             section's big sun rises below. -->
+        <svg
+          class="intro-deco intro-deco--star"
+          viewBox="0 0 541 600"
+          aria-hidden="true"
+          focusable="false"
+          data-fly="y:160,-160;x:-1vw,1.5vw;rotate:-30,30"
+          data-pop
+        >
+          <use href="#sym-star" />
+        </svg>
+        <svg
+          class="intro-deco intro-deco--orb deco--front"
+          viewBox="0 0 596 600"
+          aria-hidden="true"
+          focusable="false"
+          data-fly="y:-150,150;x:1.5vw,-1.5vw;rotate:0,24"
+          data-pop
+          data-spin="-1.2"
+        >
+          <use href="#sym-orb" />
+        </svg>
+        <svg
+          class="intro-deco intro-deco--donut deco--front"
+          viewBox="0 0 598 600"
+          aria-hidden="true"
+          focusable="false"
+          data-fly="y:190,-190;x:-1.5vw,1.5vw;rotate:-24,24"
+          data-pop
+          data-spin="1.1"
+        >
+          <use href="#sym-donut" />
+        </svg>
+        <svg
+          class="intro-deco intro-deco--note"
+          viewBox="0 0 537 600"
+          aria-hidden="true"
+          focusable="false"
+          data-fly="y:80,-80;x:-1vw,1vw;rotate:-10,10"
+          data-pop
+        >
+          <use href="#sym-note" />
+        </svg>
+      </section>
+
+      <!-- ================= RIDER SCENE ================= -->
+      <section
+        class="rider"
+        id="rider"
+        data-theme="blue"
+        aria-label="Illustration: a skater riding a skateboard through a sunset"
+      >
+        <div class="rider-sky" aria-hidden="true">
+          <span class="rider-band"></span>
+          <span class="rider-band rider-band--2"></span>
+        </div>
+        <svg
+          class="rider-sun sun-spin"
+          viewBox="0 0 594 600"
+          aria-hidden="true"
+          focusable="false"
+          data-fly="y:-140,160;x:-3vw,4vw;rotate:0,40"
+          data-spin="0.7"
+        >
+          <use href="#sym-sun" />
+        </svg>
+        <svg
+          class="rider-grid"
+          viewBox="0 0 420 320"
+          aria-hidden="true"
+          focusable="false"
+          data-fly="y:-70,80;x:-3vw,3vw"
+        >
+          <g class="rider-grid-lines">
+            <path d="M0 40h420M0 90h420M0 140h420M0 190h420M0 240h420M0 290h420" />
+            <path d="M40 0v320M90 0v320M140 0v320M190 0v320M240 0v320M290 0v320M340 0v320M390 0v320" />
+          </g>
+        </svg>
+        <svg
+          class="rider-palm rider-palm--back"
+          viewBox="0 0 483 600"
+          aria-hidden="true"
+          focusable="false"
+          data-fly="y:120,-160;x:-2vw,3vw;rotate:0,-8"
+        >
+          <use href="#sym-palm" />
+        </svg>
+        <!-- Two title-corner accents, placed like the reference: a donut at the
+             top-left beside the first word, a star at the top-right. -->
+        <svg
+          class="rider-deco rider-deco--star"
+          viewBox="0 0 541 600"
+          aria-hidden="true"
+          focusable="false"
+          data-fly="y:160,-200;x:3vw,-3vw;rotate:-40,40"
+          data-pop
+        >
+          <use href="#sym-star" />
+        </svg>
+        <svg
+          class="rider-deco rider-deco--donut"
+          viewBox="0 0 598 600"
+          aria-hidden="true"
+          focusable="false"
+          data-fly="y:200,-220;x:2vw,-3vw;rotate:-24,24"
+          data-pop
+          data-spin="0.8"
+        >
+          <use href="#sym-donut-alt" />
+        </svg>
+        <svg
+          class="rider-bolt"
+          viewBox="0 0 393 600"
+          aria-hidden="true"
+          focusable="false"
+          data-fly="y:60vh,-5vh;x:-1vw,1.5vw"
+          data-pop
+        >
+          <use href="#sym-bolt" />
+        </svg>
+
+        <div class="rider-track" id="riderTrack">
+          <div class="rider-figure" data-character="skater"></div>
+        </div>
+
+        <div class="rider-copy">
+          <h2 class="u-title-100 split-lines reveal" id="riderTitle">
+            <span class="split-target">THE LOUDEST SUMMER</span>
+            <br />
+            <span class="split-target">ON SIDE B</span>
+          </h2>
+        </div>
+        <!-- "On tape": the cassette sits at the end of the second title line and
+             a music note drifts off the left of it, so the icons belong to the
+             headline instead of piling up along the bottom of the scene. -->
+        <div class="rider-pops" aria-hidden="true">
+          <svg
+            class="rider-pop rider-pop--cassette"
+            viewBox="0 0 600 501"
+            aria-hidden="true"
+            focusable="false"
+            data-pop
+            data-fly="y:34,-34;x:0.6vw,-0.6vw;rotate:-9,3"
+          >
+            <use href="#sym-cassette" />
+          </svg>
+          <svg
+            class="rider-pop rider-pop--note"
+            viewBox="0 0 537 600"
+            aria-hidden="true"
+            focusable="false"
+            data-pop
+            data-fly="y:-40,40;x:-0.6vw,0.6vw;rotate:10,-6"
+            data-spin="1.1"
+          >
+            <use href="#sym-note" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- ================= DUO (crossing photos) ================= -->
+      <section class="duo" id="duo" data-theme="pink200" aria-label="SIDE B CLUB crew portraits">
+        <figure class="duo-card duo-card--left">
+          <img
+            id="duoLeft"
+            src="media/photos/skate-pink.jpg"
+            alt="Skater in a pink jacket sitting with her board"
+            width="1200"
+            height="800"
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
+        <figure class="duo-card duo-card--right">
+          <img
+            id="duoRight"
+            src="media/photos/skater-denim.jpg"
+            alt="Man in a denim jacket carrying a skateboard outside a skate shop"
+            width="1200"
+            height="1800"
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
+      </section>
+
+      <!-- ================= PRODUCTS ================= -->
+      <section class="products" id="collection" data-theme="pink100" aria-label="SIDE B CLUB collection">
+        <div class="products-decos" aria-hidden="true">
+          <svg
+            class="prod-deco prod-deco--cassette"
+            viewBox="0 0 600 501"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:-8,8;x:-0.6vw,0.6vw;rotate:-6,6"
+            data-pop
+          >
+            <use href="#sym-cassette" />
+          </svg>
+          <svg
+            class="prod-deco prod-deco--star"
+            viewBox="0 0 541 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:-8,8;x:-0.6vw,0.6vw;rotate:-12,12"
+            data-pop
+            data-spin="1.3"
+          >
+            <use href="#sym-star" />
+          </svg>
+          <svg
+            class="prod-deco prod-deco--donut"
+            viewBox="0 0 598 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:-8,8;x:0.6vw,-0.6vw;rotate:-8,8"
+            data-pop
+            data-spin="0.9"
+          >
+            <use href="#sym-donut" />
+          </svg>
+          <svg
+            class="prod-deco prod-deco--bolt"
+            viewBox="0 0 393 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:-8,8;x:-0.6vw,0.6vw;rotate:-8,8"
+            data-pop
+          >
+            <use href="#sym-bolt" />
+          </svg>
+          <svg
+            class="prod-deco prod-deco--note deco--front"
+            viewBox="0 0 537 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:-8,8;x:0.8vw,-0.8vw;rotate:-8,8"
+            data-pop
+            data-spin="1"
+          >
+            <use href="#sym-note" />
+          </svg>
+        </div>
+        <p class="products-kicker" id="productsKicker">The Collection — VOL. 01</p>
+        <div id="productGrid"><!-- rendered by features/products.js --></div>
+        <noscript>
+          <p class="noscript-pad">
+            Turn on JavaScript to browse the 13 pieces of the Vol. 01 collection and their lookbook rows.
+          </p>
+        </noscript>
+      </section>
+
+      <!-- ================= MAKER ================= -->
+      <section class="maker" id="maker" data-theme="beige" aria-label="Meet the maker">
+        <div class="maker-grid">
+          <div class="maker-type" id="makerType">
+            <p class="u-title-200 maker-line split-lines reveal">
+              <span class="split-target" id="makerGreeting">HELLO, I'M</span>
+            </p>
+            <p class="u-title-200 maker-name split-lines reveal">
+              <span class="split-target" id="makerName">MARA VALE</span>
+            </p>
+            <div id="makerLines">
+              <p class="u-title-200 maker-line split-lines reveal">
+                <span class="split-target">THE ILLUSTRATOR</span>
+              </p>
+              <p class="u-title-200 maker-line split-lines reveal"><span class="split-target">BEHIND THE</span></p>
+              <p class="u-title-200 maker-line split-lines reveal"><span class="split-target">SIDE B</span></p>
+              <p class="u-title-200 maker-line split-lines reveal">
+                <span class="split-target">SKETCHBOOK.</span>
+              </p>
+            </div>
+          </div>
+          <div class="maker-stage">
+            <svg
+              class="maker-sun sun-spin"
+              viewBox="0 0 594 600"
+              aria-hidden="true"
+              focusable="false"
+              data-fly="y:-4vw,4vw"
+              data-spin="0.5"
+            >
+              <use href="#sym-sun" />
+            </svg>
+            <figure class="maker-photo">
+              <img
+                id="makerPortrait"
+                src="media/photos/cassette-woman2.jpg"
+                alt="Red-haired woman in a denim vest holding a cassette tape"
+                width="1200"
+                height="1800"
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+            <figure class="maker-illustration" id="makerIllustration" data-placement="left">
+              <!-- rendered by features/maker.js -->
+            </figure>
+            <svg
+              class="maker-deco maker-deco--donut"
+              viewBox="0 0 598 600"
+              aria-hidden="true"
+              focusable="false"
+              data-fly="y:-10,10;x:-0.5vw,0.5vw;rotate:-10,10"
+              data-pop
+              data-spin="-0.9"
+            >
+              <use href="#sym-donut-alt" />
+            </svg>
+            <svg
+              class="maker-deco maker-deco--bolt"
+              viewBox="0 0 393 600"
+              aria-hidden="true"
+              focusable="false"
+              data-fly="y:-10,10;x:0.5vw,-0.5vw;rotate:-8,8"
+              data-pop
+            >
+              <use href="#sym-bolt" />
+            </svg>
+            <svg
+              class="maker-deco maker-deco--cassette"
+              viewBox="0 0 600 501"
+              aria-hidden="true"
+              focusable="false"
+              data-fly="y:-10,10;x:-0.5vw,0.5vw;rotate:-8,8"
+              data-pop
+            >
+              <use href="#sym-cassette" />
+            </svg>
+            <svg
+              class="maker-deco maker-deco--note deco--front"
+              viewBox="0 0 537 600"
+              aria-hidden="true"
+              focusable="false"
+              data-fly="y:-10,10;x:0.5vw,-0.5vw;rotate:-8,8"
+              data-pop
+              data-spin="1.4"
+            >
+              <use href="#sym-note" />
+            </svg>
+          </div>
+        </div>
+        <p class="maker-copy" id="makerBio">
+          Mara Vale draws the SIDE B CLUB world — poster art, animation and street murals. Her bright characters live in
+          sunny scenes full of music, movement and a little mischief. For this first collection she pressed rewind on
+          mixtape memories: scuffed sneakers, playground tournaments and tapes that never left the player.
+        </p>
+      </section>
+
+      <!-- ================= CREW ================= -->
+      <section class="crew" id="crew" data-theme="green" aria-label="The Side B crew">
+        <div class="crew-stage" id="crewStage">
+          <svg
+            class="crew-donut"
+            viewBox="0 0 598 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:-8,8;x:-0.6vw,0.6vw;rotate:-6,6"
+            data-pop
+            data-spin="0.8"
+          >
+            <use href="#sym-donut" />
+          </svg>
+          <svg
+            class="crew-palm"
+            viewBox="0 0 483 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:-8,8;x:0.5vw,-0.5vw;rotate:-4,4"
+            data-pop
+          >
+            <use href="#sym-palm" />
+          </svg>
+          <svg
+            class="crew-bolt"
+            viewBox="0 0 393 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:-8,8;x:-0.5vw,0.5vw;rotate:-8,8"
+            data-pop
+          >
+            <use href="#sym-bolt" />
+          </svg>
+          <svg
+            class="crew-note deco--front"
+            viewBox="0 0 537 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:-10,10;x:0.6vw,-0.6vw;rotate:-8,8"
+            data-pop
+            data-spin="-1.3"
+          >
+            <use href="#sym-note" />
+          </svg>
+
+          <div
+            class="crew-deck"
+            id="crewDeck"
+            role="region"
+            tabindex="0"
+            aria-roledescription="carousel"
+            aria-label="Crew concept profiles"
+          >
+            <!-- rendered by features/crew.js -->
+          </div>
+
+          <div class="crew-copy">
+            <p class="crew-label">The Side B Crew</p>
+            <p class="crew-count" aria-hidden="true">
+              <span id="crewIndex">01</span>
+              <span class="crew-count-sep">/</span>
+              <span id="crewTotal">06</span>
+            </p>
+            <p class="crew-kind" id="crewKind">Concept profile &middot; video</p>
+
+            <div class="crew-titles">
+              <button class="round-btn crew-arrow" id="crewPrev" type="button" aria-label="Previous crew member">
+                <svg viewBox="0 0 26 18" aria-hidden="true" focusable="false">
+                  <path
+                    d="M24 9H3M10 2 3 9l7 7"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+              <div class="crew-title-set" id="crewTitleSet"></div>
+              <button class="round-btn crew-arrow" id="crewNext" type="button" aria-label="Next crew member">
+                <svg viewBox="0 0 26 18" aria-hidden="true" focusable="false">
+                  <path
+                    d="M2 9h21M16 2l7 7-7 7"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <div class="crew-lines" aria-hidden="true">
+              <i></i>
+              <i></i>
+              <i></i>
+            </div>
+            <p class="sr-only" id="crewCaption" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= BEHIND / OG RUNNER ================= -->
+      <section class="og" id="behind" data-theme="yellow" aria-label="Behind the club">
+        <h2 class="u-title-100 split-lines reveal og-title">
+          <span class="split-target" id="ogTitle">OG RUNNER</span>
+        </h2>
+        <div class="og-decos" aria-hidden="true">
+          <svg
+            class="og-deco og-deco--star"
+            viewBox="0 0 541 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:-15,15;x:-0.5vw,0.5vw;rotate:-10,10"
+            data-pop
+            data-spin="1.2"
+          >
+            <use href="#sym-star" />
+          </svg>
+          <svg
+            class="og-deco og-deco--bolt"
+            viewBox="0 0 393 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:-15,15;x:0.5vw,-0.5vw;rotate:-8,8"
+            data-pop
+          >
+            <use href="#sym-bolt" />
+          </svg>
+          <svg
+            class="og-deco og-deco--note deco--front"
+            viewBox="0 0 537 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:-20,20;x:-0.6vw,0.8vw;rotate:-8,8"
+            data-pop
+            data-spin="-1"
+          >
+            <use href="#sym-note" />
+          </svg>
+        </div>
+        <div class="og-grid">
+          <figure class="og-photo og-photo--shoe">
+            <img
+              id="ogHero"
+              src="media/photos/penny-board.jpg"
+              alt="Feet on a penny board wearing white sneakers"
+              width="1200"
+              height="800"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+          <div class="og-copy" id="ogCopy">
+            <p>
+              SIDE B CLUB STARTED AS A SHARED TAPE BETWEEN FRIENDS &mdash; STREET GAMES, LATE SKATES AND SONGS WE NEVER
+              SKIPPED.
+            </p>
+            <p>
+              THE OG RUNNER IS THAT FIRST CHAPTER ON YOUR FEET: SOFT MESH, HONEST LINES AND A SOLE THAT LIKES LONG
+              AFTERNOONS. BUILT FOR CRUISING FROM THE COURT TO THE CORNER SHOP AND BACK AGAIN.
+            </p>
+          </div>
+          <figure class="og-photo og-photo--detail">
+            <img
+              id="ogDetail"
+              src="media/photos/shoe-tying.jpg"
+              alt="Skater tying a black sneaker beside a skateboard"
+              width="1200"
+              height="800"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+          <svg
+            class="og-lineart"
+            viewBox="0 0 600 526"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:-6,6;rotate:-3,3"
+            data-pop
+          >
+            <use href="#sym-sneaker" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- ================= LOOKBOOK ================= -->
+      <section class="looklist" id="lookbook" data-theme="pink100" aria-label="Lookbook — full collection list">
+        <div class="look-decos" aria-hidden="true">
+          <svg
+            class="look-deco look-deco--cassette"
+            viewBox="0 0 600 501"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:480,-480"
+            data-spin="0.6"
+          >
+            <use href="#sym-cassette" />
+          </svg>
+          <svg
+            class="look-deco look-deco--star"
+            viewBox="0 0 541 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:500,-500;rotate:18,18"
+            data-spin="-1.2"
+          >
+            <use href="#sym-star" />
+          </svg>
+          <svg
+            class="look-deco look-deco--note"
+            viewBox="0 0 537 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:520,-520"
+            data-spin="0.9"
+          >
+            <use href="#sym-note" />
+          </svg>
+          <svg
+            class="look-deco look-deco--bolt"
+            viewBox="0 0 393 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:560,-560;rotate:-14,-14"
+          >
+            <use href="#sym-bolt" />
+          </svg>
+          <svg
+            class="look-deco look-deco--sneaker"
+            viewBox="0 0 600 526"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:460,-460"
+          >
+            <use href="#sym-sneaker" />
+          </svg>
+          <svg
+            class="look-deco look-deco--donut"
+            viewBox="0 0 598 600"
+            aria-hidden="true"
+            focusable="false"
+            data-fly="y:600,-600"
+            data-spin="1"
+          >
+            <use href="#sym-donut-alt" />
+          </svg>
+        </div>
+        <h2 class="u-title-200 look-title split-lines reveal">
+          <span class="split-target" id="lookTitle">EVERY PIECE, ONE SIDE</span>
+        </h2>
+        <ol class="look-rows" id="lookRows">
+          <!-- rendered by features/lookbook.js -->
+        </ol>
+      </section>
+    </main>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="site-foot" id="siteFooter" data-theme="pink200">
+      <div class="foot-main">
+        <h2 class="foot-word" aria-label="SIDE B CLUB">
+          <span class="foot-word-line">SIDE B</span>
+          <span class="foot-word-line foot-word-line--accent">
+            CL
+            <svg class="foot-word-note" viewBox="0 0 537 600" aria-hidden="true" focusable="false">
+              <use href="#sym-note" />
+            </svg>
+            B
+          </span>
+        </h2>
+        <p class="foot-tag" id="footTag">GOOD TIMES IN MOTION</p>
+      </div>
+      <nav class="foot-links" id="footerLinks" aria-label="Footer">
+        <a class="nav-pill" href="#collection">The collection</a>
+        <a class="nav-pill" href="#maker">Meet the maker</a>
+        <a class="nav-pill" href="#crew">The crew</a>
+        <a class="nav-pill" href="#top">Back to top</a>
+      </nav>
+      <p class="foot-note" id="footerNote">
+        SIDE B CLUB IS A FICTIONAL BRAND CONCEPT. PHOTOGRAPHY &amp; VIDEO: FREE STOCK VIA PEXELS (SEE MEDIA-CREDITS.MD).
+        ILLUSTRATIONS: ORIGINAL TO THIS PROJECT.
+      </p>
+      <div class="foot-legal">
+        <button class="foot-legal-btn" type="button" data-dialog-open="legal">Legal notice</button>
+        <button class="foot-legal-btn" type="button" data-dialog-open="credits">Credits</button>
+        <span class="foot-credit" id="footCredit">Developer: DATTA13</span>
+      </div>
+      <svg
+        class="foot-deco foot-deco--star"
+        viewBox="0 0 541 600"
+        aria-hidden="true"
+        focusable="false"
+        data-fly="y:-8,8;x:-0.4vw,0.3vw"
+        data-spin="1.1"
+      >
+        <use href="#sym-star" />
+      </svg>
+      <svg
+        class="foot-deco foot-deco--donut"
+        viewBox="0 0 598 600"
+        aria-hidden="true"
+        focusable="false"
+        data-fly="y:8,-8;x:0.4vw,-0.3vw"
+        data-spin="-0.9"
+      >
+        <use href="#sym-donut" />
+      </svg>
+      <svg
+        class="foot-deco foot-deco--bolt"
+        viewBox="0 0 393 600"
+        aria-hidden="true"
+        focusable="false"
+        data-fly="y:-7,7;x:-0.3vw,0.4vw"
+        data-spin="1.3"
+      >
+        <use href="#sym-bolt" />
+      </svg>
+      <svg
+        class="foot-deco foot-deco--cassette"
+        viewBox="0 0 600 501"
+        aria-hidden="true"
+        focusable="false"
+        data-fly="y:7,-7;x:0.3vw,-0.4vw"
+        data-spin="-0.8"
+      >
+        <use href="#sym-cassette" />
+      </svg>
+    </footer>
+
+    <!-- ================= DIALOGS (native <dialog>) ================= -->
+    <dialog class="site-dialog" id="legal" aria-labelledby="legalTitle">
+      <div class="site-dialog-head">
+        <h2 class="site-dialog-title" id="legalTitle">Legal notice</h2>
+        <button class="site-dialog-close" type="button" data-dialog-close>Close</button>
+      </div>
+      <div class="site-dialog-body">
+        <p>SIDE B CLUB IS A FICTIONAL PORTFOLIO CONCEPT. IT IS NOT A SHOP AND DOES NOT SELL GOODS.</p>
+        <p>
+          All product names, prices and brand copy are invented for this project. Stock photography and video are used
+          under their free licences (see MEDIA-CREDITS.md). All illustrations, characters and animations are original
+          work created for SIDE B CLUB.
+        </p>
+        <p>
+          Admin-managed media, when present, is owner-supplied or AI-generated and is stored on Cloudinary; prices are
+          shown in US dollars for display only.
+        </p>
+      </div>
+    </dialog>
+
+    <dialog class="site-dialog" id="credits" aria-labelledby="creditsTitle">
+      <div class="site-dialog-head">
+        <h2 class="site-dialog-title" id="creditsTitle">Credits</h2>
+        <button class="site-dialog-close" type="button" data-dialog-close>Close</button>
+      </div>
+      <div class="site-dialog-body">
+        <h3>Design &amp; build</h3>
+        <p>Design, art direction, illustration system and front-end build: Datta13.</p>
+        <h3>Photography &amp; video</h3>
+        <p>
+          Seed photography and video: free stock via Pexels, credited with source links in MEDIA-CREDITS.md. Every photo
+          has been resized and re-encoded for the web.
+        </p>
+        <h3>Typeface</h3>
+        <p>Roboto Flex (SIL Open Font License), self-hosted in the Latin subset.</p>
+        <h3>Code</h3>
+        <p>
+          Built with Vite, GSAP (ScrollTrigger) and Lenis. Source code, tests and documentation live in the project
+          repository.
+        </p>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

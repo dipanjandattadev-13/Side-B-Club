@@ -1,0 +1,22 @@
+﻿/* SIDE B CLUB ΓÇö page sections (all colours come from tokens / theme presets) */
+
+.hero,
+.intro,
+.rider,
+.duo,
+.products,
+.maker,
+.crew,
+.og,
+.looklist {
+  background: var(--section-bg);
+  color: var(--section-fg);
+}
+
+/* Decoration helpers (brief ┬º5): `deco--front` (defined at the end of this
+   file so it wins over each section's local z-index) sits above the text. */
+
+.deco--front {
+  z-index: 20;
+  pointer-events: none;
+}

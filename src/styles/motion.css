@@ -1,0 +1,80 @@
+﻿/* SIDE B CLUB ΓÇö reduced motion rules + entrance states */
+
+/* Titles only start hidden when JS has marked the document as enhanced. */
+.js .split-target .ch {
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .hero {
+    height: 100svh;
+  }
+  .hero-stage {
+    position: relative;
+    height: 100svh;
+  }
+  .hero-deco {
+    display: none;
+  }
+  .hero-visual {
+    --p: 1;
+  }
+  .js .product-media {
+    clip-path: inset(0 0 0 0);
+  }
+  .js .product-media img {
+    transform: none;
+  }
+  .rider-track {
+    transform: translate3d(4vw, 0, 0) !important;
+  }
+  .rider-palm,
+  .duo-card {
+    transform: none !important;
+    will-change: auto;
+  }
+  .duo-card--left {
+    transform: rotate(4deg) !important;
+  }
+  .duo-card--right {
+    transform: rotate(-5deg) !important;
+  }
+  .crew-card {
+    transition: none;
+  }
+  .crew-lines i {
+    transform: scale3d(1, 1, 1) !important;
+  }
+  .looklist.is-live .look-content {
+    height: auto !important;
+    overflow: visible;
+  }
+}
+
+/* When the user toggles reduce-motion live, JS sets .is-reduced-motion on <html>
+   so non-media-query rules (transforms applied inline by GSAP) can be neutralised. */
+html.is-reduced-motion .hero-visual {
+  --p: 1;
+}
+html.is-reduced-motion .rider-track {
+  transform: translate3d(4vw, 0, 0) !important;
+}
+html.is-reduced-motion .ch {
+  transform: none !important;
+  opacity: 1 !important;
+}
+html.is-reduced-motion .crew-card {
+  transition: none;
+}
+html.is-reduced-motion .looklist.is-live .look-content {
+  height: auto !important;
+  overflow: visible;
+}

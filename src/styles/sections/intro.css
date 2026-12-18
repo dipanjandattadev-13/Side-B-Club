@@ -1,0 +1,61 @@
+/* ============ intro statement ============ */
+.intro {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15vh 0 12vh;
+  overflow: clip;
+  isolation: isolate;
+}
+.intro-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 120px 120px;
+}
+.intro-head {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 0 5vw;
+}
+.intro-deco {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+/* Four deliberate accents around the centred headline: a star left of the
+   type, the orb just above its top-right corner, the donut overlapping its
+   bottom-left corner in front, and a small tilted music note low in the
+   bottom-right corner. The note stays small so the corner is quiet before the
+   rider section's big sun rises directly below it. */
+.intro-deco--star {
+  left: 15vw;
+  top: 34%;
+  width: clamp(72px, 5.8vw, 116px);
+}
+.intro-deco--orb {
+  left: 62vw;
+  top: 14%;
+  width: clamp(76px, 7.2vw, 136px);
+}
+.intro-deco--donut {
+  left: 26vw;
+  top: 67%;
+  width: clamp(120px, 13vw, 226px);
+}
+.intro-deco--note {
+  right: 14vw;
+  bottom: 18%;
+  width: clamp(88px, 6.8vw, 136px);
+}
+.intro-deco--note use {
+  transform: rotate(9deg);
+  transform-origin: center;
+  transform-box: fill-box;
+}
