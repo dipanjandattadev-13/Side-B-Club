@@ -203,11 +203,12 @@ async function publish() {
     const result = await api('/api/admin/publish', { method: 'POST', body: { note } });
     await refreshContent();
     render();
-    toast(
-      result.deploy?.triggered
-        ? `Published v${result.version}. The rebuild has been triggered.`
-        : `Published v${result.version}. Trigger the deploy manually if needed.`,
-    );
+    const deployHint = result.deploy?.triggered
+      ? 'The rebuild has been triggered; the live site updates in about a minute.'
+      : result.deploy?.reason === 'not_configured'
+        ? 'Automatic rebuild is NOT configured (VERCEL_DEPLOY_HOOK_URL), so the live site will not change until you redeploy from Vercel.'
+        : 'The rebuild could not be triggered; redeploy from Vercel to make it live.';
+    toast(`Published v${result.version}. ${deployHint}`, { error: !result.deploy?.triggered });
   });
 }
 
@@ -361,7 +362,7 @@ async function uploadSlot(slot, fileInput, button) {
     if (result.preview) state.previews[slot.key] = result.preview;
     else delete state.previews[slot.key];
     render();
-    toast('Upload verified and saved to the draft. Publish to make it live.');
+    toast('Upload verified and saved to the draft. Click Publish to make it live.');
   });
 }
 
@@ -599,7 +600,15 @@ function renderSlots() {
             ]),
             slotPreview(slot, value),
             managed && pending
-              ? h('div', { class: 'slot-draft-note', text: 'Draft preview — not live until published.' })
+              ? h('div', { class: 'slot-draft-note' }, [
+                  h('span', { text: 'Draft preview — not live until published.' }),
+                  h('button', {
+                    type: 'button',
+                    class: 'secondary publish-inline',
+                    text: 'Publish now',
+                    onClick: () => publish(),
+                  }),
+                ])
               : null,
             h('div', { class: 'slot-meta', text: meta }),
             h('div', { class: 'slot-actions' }, [
@@ -705,13 +714,13 @@ function renderApp() {
     h('button', { type: 'button', class: 'secondary', text: 'Sign out', onClick: signOut }),
   ]);
 
-  const toolbar = h('section', { class: 'panel' }, [
+  const toolbar = h('section', { class: 'panel publish-bar' }, [
     h('div', { class: 'toolbar' }, [
       h('span', {
         class: `status ${dirty ? 'dirty' : 'clean'}`,
         role: 'status',
         text: dirty
-          ? `Draft has unpublished changes (live: v${content.published.version})`
+          ? `Draft has unpublished changes (live: v${content.published.version}) — click Publish to make them live`
           : `Published v${content.published.version} — draft matches live`,
       }),
       h('input', {

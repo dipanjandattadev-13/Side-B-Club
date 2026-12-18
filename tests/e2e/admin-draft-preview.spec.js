@@ -183,7 +183,8 @@ test.describe('admin draft previews (mocked API + Cloudinary)', () => {
       /^https:\/\/res\.cloudinary\.com\/demo-cloud\/image\/upload\/c_limit,w_640,q_auto,f_webp,fl_strip_profile\/v7\/side-b-club\/slots\/duo-left-photo-/;
     await expect(card.locator('img.slot-preview')).toHaveAttribute('src', previewPattern);
     await expect(card.locator('.chip')).toHaveText('Managed · draft');
-    await expect(card.locator('.slot-draft-note')).toHaveText('Draft preview — not live until published.');
+    await expect(card.locator('.slot-draft-note')).toContainText('Draft preview — not live until published.');
+    await expect(card.locator('.slot-draft-note .publish-inline')).toHaveText('Publish now');
     await expect(card.locator('.slot-meta')).toContainText('not published yet');
     await expect
       .poll(() => card.locator('img.slot-preview').evaluate((img) => img.complete && img.naturalWidth > 0))
@@ -201,7 +202,7 @@ test.describe('admin draft previews (mocked API + Cloudinary)', () => {
     const reopened = page.locator('article.slot[data-slot="duo.left.photo"]');
     await expect(reopened.locator('img.slot-preview')).toHaveAttribute('src', previewPattern);
     await expect(reopened.locator('.chip')).toHaveText('Managed · draft');
-    await expect(reopened.locator('.slot-draft-note')).toHaveText('Draft preview — not live until published.');
+    await expect(reopened.locator('.slot-draft-note')).toContainText('Draft preview — not live until published.');
     await expect(reopened.locator('.slot-meta')).toContainText('not published yet');
 
     // Reset returns the card to its seed preview and clears the draft change.

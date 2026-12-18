@@ -308,9 +308,26 @@ input[type='number'] {
 }
 
 .slot-draft-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
+}
+
+.publish-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  box-shadow: 0 3px 0 rgba(35, 41, 45, 0.12);
+}
+
+.publish-inline {
+  padding: 3px 9px;
+  font-size: 12px;
+  border-width: 1px;
 }
 
 .slot-local-note {

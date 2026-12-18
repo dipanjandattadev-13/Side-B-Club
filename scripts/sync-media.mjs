@@ -38,27 +38,53 @@ const safeSlug = (key) => key.replace(/[^a-z0-9]+/g, '-');
 /* ------------------------------------------------------------------ content */
 
 async function readPublished(env) {
-  const redis = redisFromEnv(env, { readonly: true });
-  if (!redis) {
+  /* Prefer the read-only token, but if it is missing/invalid and a separate
+     read-write token exists, fall back to that instead of silently building
+     seed content. */
+  const candidates = [];
+  const readonly = redisFromEnv(env, { readonly: true });
+  if (readonly) candidates.push({ client: readonly, label: 'read-only token' });
+  const readwrite = redisFromEnv(env, { readonly: false });
+  const readonlyToken = env.UPSTASH_REDIS_REST_READONLY_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
+  if (readwrite && env.UPSTASH_REDIS_REST_TOKEN !== readonlyToken) {
+    candidates.push({ client: readwrite, label: 'read-write token' });
+  }
+  if (!candidates.length) {
     log('No Redis read token configured - using the committed seed content.');
     return null;
   }
-  try {
-    const raw = await redis.getJson(PUBLISHED_KEY);
-    if (!raw) {
-      log('Redis has no published content yet - using the committed seed content.');
-      return null;
+
+  let raw = null;
+  let failure = null;
+  for (let index = 0; index < candidates.length; index += 1) {
+    try {
+      raw = await candidates[index].client.getJson(PUBLISHED_KEY);
+      if (index > 0) {
+        warn(
+          `The ${candidates[0].label} failed (${failure?.message || 'unknown error'}); read the published content with the ${candidates[index].label} instead.`,
+        );
+      }
+      failure = null;
+      break;
+    } catch (error) {
+      failure = error;
     }
-    const result = parseWith(ContentSchema, raw);
-    if (!result.ok) {
-      warn(`Published content failed validation; using the seed content instead:\n  ${result.errors.join('\n  ')}`);
-      return null;
-    }
-    return result.data;
-  } catch (error) {
-    warn(`Redis unavailable (${error.message}). Using the committed seed content.`);
+  }
+  if (failure) {
+    warn(`Redis unavailable (${failure.message}). Using the committed seed content.`);
     return null;
   }
+  if (!raw) {
+    log('Redis has no published content yet - using the committed seed content.');
+    return null;
+  }
+  const result = parseWith(ContentSchema, raw);
+  if (!result.ok) {
+    warn(`Published content failed validation; using the seed content instead:\n  ${result.errors.join('\n  ')}`);
+    return null;
+  }
+  log(`Published content v${result.data.version} loaded from Redis.`);
+  return result.data;
 }
 
 /** Merge published products/slots over the seed, keeping only known product ids and slots. */
