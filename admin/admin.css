@@ -302,10 +302,22 @@ input[type='number'] {
   display: block;
 }
 
+.slot-preview--local {
+  outline: 3px solid var(--yellow);
+  outline-offset: -3px;
+}
+
 .slot-draft-note {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
+}
+
+.slot-local-note {
+  font-size: 12px;
+  font-weight: 600;
+  color: #7a5d00;
+  overflow-wrap: anywhere;
 }
 
 .slot-meta {

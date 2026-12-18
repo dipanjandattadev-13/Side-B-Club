@@ -9,8 +9,10 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* pan-y lets vertical swipes over the stage scroll the page. Do NOT add
+     overscroll-behavior: contain here: on a full-height clipped container it
+     swallows touch pans and leaves the crew section stuck on phones. */
   touch-action: pan-y;
-  overscroll-behavior: contain;
 }
 .crew-deck {
   position: absolute;

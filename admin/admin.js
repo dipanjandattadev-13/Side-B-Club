@@ -32,6 +32,7 @@ const state = {
   session: null,
   content: null,
   previews: {},
+  localPreviews: {},
   manifest: null,
   busy: false,
   error: new URLSearchParams(location.search).get('error') || '',
@@ -156,6 +157,7 @@ async function signOut() {
   state.session = null;
   state.content = null;
   state.previews = {};
+  clearAllLocalPreviews();
   render();
 }
 
@@ -183,6 +185,7 @@ async function discardDraft() {
   if (!window.confirm('Throw away all unpublished edits?')) return;
   await run(async () => {
     await api('/api/admin/draft/discard', { method: 'POST', body: {} });
+    clearAllLocalPreviews();
     // Reload the whole admin state so draft previews match the discarded draft.
     await refreshContent();
     render();
@@ -224,6 +227,82 @@ function mimeFor(file) {
   return MIME_BY_EXT[ext] || 'application/octet-stream';
 }
 
+/* ---- local (pre-upload) previews ----
+   As soon as a file is chosen the card shows that file from a blob: URL, so
+   the owner can see the picture before committing to an upload. The blob is
+   only a local visual: it is never sent anywhere and is revoked as soon as
+   the server preview takes over, the choice fails, or the admin re-renders. */
+
+function revokeLocalPreview(key) {
+  const entry = state.localPreviews[key];
+  if (entry?.url) URL.revokeObjectURL(entry.url);
+  delete state.localPreviews[key];
+}
+
+function clearAllLocalPreviews() {
+  for (const key of Object.keys(state.localPreviews)) revokeLocalPreview(key);
+}
+
+function setLocalPreview(key, file) {
+  revokeLocalPreview(key);
+  state.localPreviews[key] = {
+    url: URL.createObjectURL(file),
+    kind: mimeFor(file).startsWith('video/') ? 'video' : 'image',
+    name: file.name,
+  };
+}
+
+function validateFile(slot, file) {
+  const mime = mimeFor(file);
+  if (/svg/i.test(mime) || /\.svg$/i.test(file.name)) {
+    return 'SVG files are not accepted. Upload a JPG, PNG, WebP or AVIF image.';
+  }
+  const allowed =
+    slot.kind === 'video' ? ['video/mp4', 'video/webm'] : ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+  if (!allowed.includes(mime)) return `This slot accepts ${allowed.join(', ')}.`;
+  if (file.size > slot.maxBytes) {
+    return `File is ${formatBytes(file.size)}; the limit for this slot is ${formatBytes(slot.maxBytes)}.`;
+  }
+  return '';
+}
+
+function refreshSlotPreview(card, slot, value) {
+  if (!card) return;
+  const current = card.querySelector('.slot-preview');
+  if (current) current.replaceWith(slotPreview(slot, value));
+  let note = card.querySelector('.slot-local-note');
+  const local = state.localPreviews[slot.key];
+  if (local) {
+    if (!note) {
+      note = h('div', { class: 'slot-local-note', role: 'status' });
+      card.querySelector('.slot-meta')?.before(note);
+    }
+    note.textContent = `Selected: ${local.name} — not uploaded yet. Click Upload to add it to the draft.`;
+  } else {
+    note?.remove();
+  }
+}
+
+function handleFileChoice(slot, fileInput) {
+  const card = fileInput.closest('.slot');
+  const value = state.content.draft.slots[slot.key];
+  const file = fileInput.files && fileInput.files[0];
+  if (!file) {
+    revokeLocalPreview(slot.key);
+    refreshSlotPreview(card, slot, value);
+    return;
+  }
+  const problem = validateFile(slot, file);
+  if (problem) {
+    revokeLocalPreview(slot.key);
+    refreshSlotPreview(card, slot, value);
+    toast(problem, { error: true });
+    return;
+  }
+  setLocalPreview(slot.key, file);
+  refreshSlotPreview(card, slot, value);
+}
+
 async function uploadSlot(slot, fileInput, button) {
   const file = fileInput.files && fileInput.files[0];
   if (!file) {
@@ -231,20 +310,9 @@ async function uploadSlot(slot, fileInput, button) {
     return;
   }
   const mime = mimeFor(file);
-  if (/svg/i.test(mime) || /\.svg$/i.test(file.name)) {
-    toast('SVG files are not accepted. Upload a JPG, PNG, WebP or AVIF image.', { error: true });
-    return;
-  }
-  const allowed =
-    slot.kind === 'video' ? ['video/mp4', 'video/webm'] : ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
-  if (!allowed.includes(mime)) {
-    toast(`This slot accepts ${allowed.join(', ')}.`, { error: true });
-    return;
-  }
-  if (file.size > slot.maxBytes) {
-    toast(`File is ${formatBytes(file.size)}; the limit for this slot is ${formatBytes(slot.maxBytes)}.`, {
-      error: true,
-    });
+  const problem = validateFile(slot, file);
+  if (problem) {
+    toast(problem, { error: true });
     return;
   }
 
@@ -272,6 +340,12 @@ async function uploadSlot(slot, fileInput, button) {
         method: 'PUT',
         body: { publicId: uploaded.public_id, version: Number(uploaded.version) || 1 },
       });
+    } catch (error) {
+      // Failed upload: drop the local visual and go back to the previous preview.
+      revokeLocalPreview(slot.key);
+      if (fileInput.isConnected) fileInput.value = '';
+      refreshSlotPreview(button.closest('.slot'), slot, state.content.draft.slots[slot.key]);
+      throw error;
     } finally {
       // A successful upload re-renders the card, detaching the old button.
       if (button.isConnected) {
@@ -281,6 +355,7 @@ async function uploadSlot(slot, fileInput, button) {
     }
     // Only a server-verified upload reaches this point: update the draft,
     // show its preview and re-render the card immediately.
+    revokeLocalPreview(slot.key);
     state.content.draft = result.draft;
     state.content.dirty = result.dirty;
     if (result.preview) state.previews[slot.key] = result.preview;
@@ -294,6 +369,7 @@ async function resetSlot(slot) {
   if (!window.confirm(`Reset "${slot.label}" to the built-in seed image? This needs a recent sign-in.`)) return;
   await run(async () => {
     const result = await api(`/api/admin/slots/${encodeURIComponent(slot.key)}`, { method: 'DELETE' });
+    revokeLocalPreview(slot.key);
     state.content.draft = result.draft;
     state.content.dirty = result.dirty;
     delete state.previews[slot.key];
@@ -415,6 +491,26 @@ function assetSrc(src) {
 }
 
 function slotPreview(slot, value) {
+  // A file just chosen in the picker (not uploaded yet) is shown first so the
+  // owner gets immediate visual feedback before clicking Upload.
+  const local = state.localPreviews[slot.key];
+  if (local) {
+    if (local.kind === 'video') {
+      return h('video', {
+        class: 'slot-preview slot-preview--local',
+        src: local.url,
+        muted: true,
+        playsInline: true,
+        preload: 'metadata',
+        'aria-label': `Selected video for ${slot.label} (not uploaded yet)`,
+      });
+    }
+    return h('img', {
+      class: 'slot-preview slot-preview--local',
+      src: local.url,
+      alt: `Selected image for ${slot.label} (not uploaded yet)`,
+    });
+  }
   // A server-verified draft upload takes priority over the built manifest,
   // which only reflects the last published build. Videos preview their poster.
   const draftPreview = value?.publicId ? state.previews?.[slot.key] : null;
@@ -480,6 +576,7 @@ function renderSlots() {
             type: 'file',
             accept: accept(slot),
             'aria-label': `Choose a new file for ${slot.label}`,
+            onChange: () => handleFileChoice(slot, fileInput),
           });
           const uploadBtn = h('button', {
             type: 'button',
@@ -488,7 +585,7 @@ function renderSlots() {
           });
           const meta = managed
             ? `${value.width}×${value.height} · ${value.format} · ${formatBytes(value.bytes)}${pending ? ' · not published yet' : ''}`
-            : `${slot.seedWidth}×${slot.seedHeight} seed · needs ≥ ${slot.minWidth}px wide, ${slot.aspectLabel}, max ${formatBytes(slot.maxBytes)}`;
+            : `${slot.seedWidth}×${slot.seedHeight} seed · any size or aspect ratio · max ${formatBytes(slot.maxBytes)}`;
           return h('article', { class: 'slot', dataset: { slot: slot.key } }, [
             h('div', { class: 'slot-head' }, [
               h('div', {}, [
@@ -522,7 +619,7 @@ function renderSlots() {
     h('h2', { text: `Media slots (${registry.length})` }),
     h('p', {
       class: 'hint',
-      text: 'Uploads are signed by the server, verified with Cloudinary, and only go live after you publish. SVG files are always rejected. Alt text is generated in code and is not editable here.',
+      text: 'Uploads are signed by the server, verified with Cloudinary, and only go live after you publish. Any image size or aspect ratio is accepted (the site crops it to fit its frame). SVG files are always rejected. Alt text is generated in code and is not editable here.',
     }),
     blocks,
   ]);
@@ -643,6 +740,9 @@ function renderApp() {
 }
 
 function render() {
+  // Re-rendering recreates the file inputs, so any chosen-but-not-uploaded
+  // file is gone; release its blob: preview too.
+  clearAllLocalPreviews();
   root.replaceChildren();
   if (!state.session) {
     root.append(renderLogin());

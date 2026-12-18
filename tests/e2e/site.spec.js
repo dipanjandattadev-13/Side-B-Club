@@ -226,6 +226,26 @@ test.describe('SIDE B CLUB public page', () => {
     await expect(page.locator('#crewIndex')).toHaveText(/0[2-6]/);
   });
 
+  test('crew stage does not contain touch scrolling (mobile scroll-trap regression)', async ({ page }) => {
+    await page.goto('/');
+    await waitForApp(page);
+    const styles = await page.evaluate(() => {
+      const stage = document.querySelector('#crewStage');
+      const deck = document.querySelector('#crewDeck');
+      const read = (el) => {
+        const style = getComputedStyle(el);
+        return { overscrollY: style.overscrollBehaviorY, touchAction: style.touchAction };
+      };
+      return { stage: read(stage), deck: read(deck) };
+    });
+    // overscroll-behavior: contain on the full-height clipped stage swallows
+    // vertical touch pans, which left phones stuck inside the crew section.
+    expect(styles.stage.overscrollY).not.toBe('contain');
+    expect(styles.deck.overscrollY).not.toBe('contain');
+    expect(styles.stage.touchAction).toContain('pan-y');
+    expect(styles.deck.touchAction).toContain('pan-y');
+  });
+
   test('skip link targets the collection and the page has one h1', async ({ page }) => {
     await page.goto('/');
     await waitForApp(page);

@@ -216,6 +216,44 @@ test.describe('admin draft previews (mocked API + Cloudinary)', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('shows a local preview of the chosen file before upload, then the verified preview', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message || String(error)));
+    const { state } = await mockAdmin(page);
+    await page.goto('/admin/');
+
+    const card = page.locator('article.slot[data-slot="duo.left.photo"]');
+    await expect(card.locator('.chip')).toHaveText('Seed');
+
+    // Choosing a file previews it straight away using a local blob: URL.
+    await card
+      .locator('input[type="file"]')
+      .setInputFiles({ name: 'chosen.png', mimeType: 'image/png', buffer: PIXEL_PNG });
+    await expect(card.locator('img.slot-preview')).toHaveAttribute('src', /^blob:/);
+    await expect(card.locator('img.slot-preview')).toHaveClass(/slot-preview--local/);
+    await expect(card.locator('.slot-local-note')).toContainText('chosen.png');
+    await expect(card.locator('.slot-local-note')).toContainText('not uploaded yet');
+    await expect
+      .poll(() => card.locator('img.slot-preview').evaluate((img) => img.complete && img.naturalWidth > 0))
+      .toBe(true);
+    // Still only a local visual: nothing is in the draft and the chip stays Seed.
+    await expect(card.locator('.chip')).toHaveText('Seed');
+    expect(state.draft.slots['duo.left.photo'].publicId).toBeNull();
+    expect(state.previews).toEqual({});
+
+    // Upload replaces the local preview with the server-verified one.
+    await card.getByRole('button', { name: 'Upload', exact: true }).click();
+    await expect(page.locator('.toast')).toContainText('Upload verified and saved to the draft');
+    await expect(card.locator('img.slot-preview')).toHaveAttribute(
+      'src',
+      /^https:\/\/res\.cloudinary\.com\/demo-cloud\/image\/upload\//,
+    );
+    await expect(card.locator('img.slot-preview')).not.toHaveClass(/slot-preview--local/);
+    await expect(card.locator('.slot-local-note')).toHaveCount(0);
+    await expect(card.locator('.chip')).toHaveText('Managed · draft');
+    expect(pageErrors).toEqual([]);
+  });
+
   test('shows a poster preview for a verified draft video upload', async ({ page }) => {
     const { state } = await mockAdmin(page);
     await page.goto('/admin/');
@@ -252,13 +290,15 @@ test.describe('admin draft previews (mocked API + Cloudinary)', () => {
 
     // First attempt fails server-side verification while the draft is still seed.
     control.failNextPut = {
-      status: 422,
-      message: 'Aspect ratio is too different from the 3:2 this slot expects',
-      code: 'bad_aspect',
+      status: 413,
+      message: 'File is too large for this slot (limit 10 MB)',
+      code: 'too_large',
     };
     await uploadFile(page, card, { name: 'bad.webp', mimeType: 'image/webp', buffer: Buffer.from('bad-bytes') });
-    await expect(page.locator('.toast.error')).toContainText('Aspect ratio is too different');
+    await expect(page.locator('.toast.error')).toContainText('File is too large');
+    // The local pre-upload visual and the pending note are rolled back.
     await expect(card.locator('img.slot-preview')).toHaveAttribute('src', seedPreview);
+    await expect(card.locator('.slot-local-note')).toHaveCount(0);
     await expect(card.locator('.chip')).toHaveText('Seed');
     await expect(card.locator('.slot-draft-note')).toHaveCount(0);
     expect(JSON.stringify(state.draft.slots['duo.left.photo'])).toBe(seedDraft);
@@ -280,6 +320,7 @@ test.describe('admin draft previews (mocked API + Cloudinary)', () => {
     await uploadFile(page, card, { name: 'worse.webp', mimeType: 'image/webp', buffer: Buffer.from('worse-bytes') });
     await expect(page.locator('.toast.error')).toContainText('Could not verify the upload with Cloudinary');
     await expect(card.locator('img.slot-preview')).toHaveAttribute('src', draftPreview);
+    await expect(card.locator('.slot-local-note')).toHaveCount(0);
     await expect(card.locator('.chip')).toHaveText('Managed · draft');
     await expect(card.locator('.slot-draft-note')).toBeVisible();
     expect(JSON.stringify(state.draft.slots['duo.left.photo'])).toBe(draftAfterSuccess);

@@ -396,11 +396,11 @@ describe('PUT / DELETE /api/admin/slots/:key', () => {
     const secondId = `${SLOT.folder}/duo-left-photo-efgh5678`;
     const failing = putSlot({
       body: { publicId: secondId, version: 6 },
-      asset: cloudAsset({ public_id: secondId, version: 6, width: 1600, height: 1600 }),
+      asset: cloudAsset({ public_id: secondId, version: 6, bytes: SLOT.maxBytes + 1 }),
     });
     const res = await invoke(slotRoute, failing.req, { ...deps, fetchImpl: failing.fetchImpl });
-    expect(res.status).toBe(422);
-    expect(res.body.code).toBe('bad_aspect');
+    expect(res.status).toBe(413);
+    expect(res.body.code).toBe('too_large');
 
     expect((await getDraft(redis)).slots[SLOT_KEY].publicId).toBe(PUBLIC_ID);
     const content = await invoke(contentRoute, createReq({ headers: { cookie: cookieFor() } }), deps);
@@ -487,17 +487,27 @@ describe('PUT / DELETE /api/admin/slots/:key', () => {
     expect(noDimensions.status).toBe(400);
     expect(noDimensions.body.code).toBe('bad_dimensions');
 
-    const tooNarrow = await run({ width: 800, height: 533 });
-    expect(tooNarrow.status).toBe(422);
-    expect(tooNarrow.body.code).toBe('too_narrow');
-
-    const wrongAspect = await run({ width: 1600, height: 1600 });
-    expect(wrongAspect.status).toBe(422);
-    expect(wrongAspect.body.code).toBe('bad_aspect');
-
     // Nothing reached the draft after all those failures.
     expect(await getDraft(redis)).toEqual(await getPublished(redis));
     expect(redis.store.has(DRAFT_KEY)).toBe(false);
+  });
+
+  it('accepts any image aspect ratio and small dimensions', async () => {
+    const shapes = [
+      { width: 800, height: 533 }, // narrower than the seed recommendation
+      { width: 1600, height: 1600 }, // square instead of 3:2
+      { width: 400, height: 1400 }, // very tall portrait
+      { width: 3000, height: 500 }, // very wide panorama
+      { width: 1, height: 1 }, // tiny thumbnail
+    ];
+    for (const shape of shapes) {
+      const { deps, redis } = await setup();
+      const put = putSlot({ asset: cloudAsset(shape) });
+      const { status, body } = await invoke(slotRoute, put.req, { ...deps, fetchImpl: put.fetchImpl });
+      expect(status).toBe(200);
+      expect(body.slot).toMatchObject(shape);
+      expect((await getDraft(redis)).slots[SLOT_KEY]).toMatchObject(shape);
+    }
   });
 
   it('accepts uploads in dynamic folder mode where Cloudinary returns asset_folder instead of folder', async () => {

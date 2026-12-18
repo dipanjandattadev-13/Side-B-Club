@@ -3,12 +3,13 @@
 
    The browser is never trusted about the asset: the server re-reads it from
    the Cloudinary Admin API and checks folder, tag, resource type, format
-   (SVG is never accepted), byte size, minimum width and aspect drift. */
+   (SVG is never accepted) and byte size. Any image size or aspect ratio is
+   accepted; the site crops media to fit each frame. */
 
 import { defineAdminRoute } from '../../../server/admin-route.js';
 import { HttpError } from '../../../server/http.js';
 import { SlotUpdateSchema, parseWith } from '../../../shared/schema.js';
-import { ALLOWED_FORMATS, MANAGED_CREDIT, SLOT_MAP, aspectDrift } from '../../../src/config/slots.js';
+import { ALLOWED_FORMATS, MANAGED_CREDIT, SLOT_MAP } from '../../../src/config/slots.js';
 import { cloudinaryFromEnv, draftPreview, fetchAsset } from '../../../server/cloudinary.js';
 import {
   appendAudit,
@@ -19,9 +20,6 @@ import {
   setSlotInDraft,
 } from '../../../server/content-store.js';
 import { LIMITS } from '../../../server/rate-limit.js';
-
-/** Largest accepted difference between the upload's aspect ratio and the slot's. */
-export const MAX_ASPECT_DRIFT = 0.12;
 
 function slotFromRequest(req) {
   const raw = req.query?.key;
@@ -92,21 +90,6 @@ const put = defineAdminRoute({
     }
     if (!(asset.width > 0) || !(asset.height > 0))
       throw new HttpError(400, 'Upload has no readable dimensions', 'bad_dimensions');
-    if (asset.width < slot.minWidth) {
-      throw new HttpError(
-        422,
-        `Image is ${asset.width}px wide; this slot needs at least ${slot.minWidth}px`,
-        'too_narrow',
-      );
-    }
-    const drift = aspectDrift(slot.key, asset.width, asset.height);
-    if (drift > MAX_ASPECT_DRIFT) {
-      throw new HttpError(
-        422,
-        `Aspect ratio is too different from the ${slot.aspectLabel} this slot expects`,
-        'bad_aspect',
-      );
-    }
 
     const entry = {
       publicId: asset.publicId,

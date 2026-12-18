@@ -77,7 +77,9 @@ describe('vercel.json', () => {
       expect(header(source, 'X-Robots-Tag')).toBe('noindex, nofollow, noarchive');
       const csp = header(source, 'Content-Security-Policy');
       expect(csp).toContain("default-src 'self'");
-      expect(csp).toContain("img-src 'self' data: https://res.cloudinary.com");
+      // blob: lets the admin show the chosen file locally before it is uploaded.
+      expect(csp).toContain("img-src 'self' data: blob: https://res.cloudinary.com");
+      expect(csp).toContain("media-src 'self' blob:");
       expect(csp).toContain("connect-src 'self' https://api.cloudinary.com");
       expect(csp).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
     }
