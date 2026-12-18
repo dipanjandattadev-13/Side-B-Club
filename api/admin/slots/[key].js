@@ -55,7 +55,15 @@ const put = defineAdminRoute({
     }
 
     if (asset.publicId !== input.publicId) throw new HttpError(400, 'Uploaded asset id mismatch', 'verify_failed');
-    if (asset.folder !== slot.folder || !asset.publicId.startsWith(`${slot.folder}/`)) {
+    // The public id returned by Cloudinary must sit inside this slot's folder.
+    // Folder fields: fixed folder mode reports "folder", dynamic folder mode
+    // (new accounts) reports "asset_folder" only - when neither is returned
+    // the public id path is the proof.
+    const storedFolders = [asset.folder, asset.assetFolder].filter(Boolean);
+    const inSlotFolder =
+      asset.publicId.startsWith(`${slot.folder}/`) &&
+      (storedFolders.length === 0 || storedFolders.includes(slot.folder));
+    if (!inSlotFolder) {
       throw new HttpError(400, 'That upload does not belong to this slot', 'wrong_folder');
     }
     if (asset.resourceType !== slot.kind)

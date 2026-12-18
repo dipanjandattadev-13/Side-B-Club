@@ -84,7 +84,10 @@ export async function fetchAsset({ cloud, publicId, resourceType, fetchImpl = fe
     bytes: Number(asset.bytes) || 0,
     width: Number(asset.width) || 0,
     height: Number(asset.height) || 0,
+    // Fixed folder mode returns "folder"; dynamic folder mode (the default for
+    // new Cloudinary accounts) returns "asset_folder" instead.
     folder: String(asset.folder || ''),
+    assetFolder: String(asset.asset_folder || ''),
     tags: Array.isArray(asset.tags) ? asset.tags.map(String) : [],
   };
 }

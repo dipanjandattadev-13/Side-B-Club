@@ -445,6 +445,7 @@ describe('cloudinary helpers', () => {
       width: 1600,
       height: 1066,
       folder: 'side-b-club/slots',
+      assetFolder: '',
       tags: ['slot:duo.left.photo'],
     });
     const call = fetchImpl.calls[0];
@@ -452,6 +453,30 @@ describe('cloudinary helpers', () => {
       'https://api.cloudinary.com/v1_1/demo-cloud/resources/image/upload/side-b-club%2Fslots%2Fduo-left-photo-abcd1234',
     );
     expect(call.init.headers.Authorization).toBe(`Basic ${Buffer.from('test-key:test-secret').toString('base64')}`);
+  });
+
+  it('reads asset_folder from dynamic-folder environments where folder is absent', async () => {
+    const asset = {
+      public_id: 'side-b-club/slots/duo-left-photo-abcd1234',
+      version: 3,
+      resource_type: 'image',
+      format: 'avif',
+      bytes: 5000,
+      width: 1500,
+      height: 1000,
+      asset_folder: 'side-b-club/slots',
+      display_name: 'duo-left-photo-abcd1234',
+      tags: ['slot:duo.left.photo'],
+    };
+    const result = await fetchAsset({
+      cloud: fakeCloud(),
+      publicId: asset.public_id,
+      resourceType: 'image',
+      fetchImpl: cloudAssetFetch(asset),
+    });
+    expect(result.folder).toBe('');
+    expect(result.assetFolder).toBe('side-b-club/slots');
+    expect(result.publicId).toBe(asset.public_id);
   });
 
   it('fetchAsset throws on missing configuration, HTTP errors and bad payloads', async () => {

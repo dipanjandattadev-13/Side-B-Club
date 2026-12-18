@@ -463,6 +463,11 @@ describe('PUT / DELETE /api/admin/slots/:key', () => {
     expect(wrongFolder.status).toBe(400);
     expect(wrongFolder.body.code).toBe('wrong_folder');
 
+    // Dynamic folder mode (new Cloudinary accounts): no "folder", only "asset_folder".
+    const dynamicWrong = await run({ folder: undefined, asset_folder: 'other-folder' });
+    expect(dynamicWrong.status).toBe(400);
+    expect(dynamicWrong.body.code).toBe('wrong_folder');
+
     const mismatch = await run({ public_id: `${SLOT.folder}/something-else` });
     expect(mismatch.status).toBe(400);
     expect(mismatch.body.code).toBe('verify_failed');
@@ -493,6 +498,17 @@ describe('PUT / DELETE /api/admin/slots/:key', () => {
     // Nothing reached the draft after all those failures.
     expect(await getDraft(redis)).toEqual(await getPublished(redis));
     expect(redis.store.has(DRAFT_KEY)).toBe(false);
+  });
+
+  it('accepts uploads in dynamic folder mode where Cloudinary returns asset_folder instead of folder', async () => {
+    for (const assetOverrides of [{ folder: undefined, asset_folder: SLOT.folder }, { folder: undefined }]) {
+      const { deps, redis } = await setup();
+      const put = putSlot({ asset: cloudAsset(assetOverrides) });
+      const { status, body } = await invoke(slotRoute, put.req, { ...deps, fetchImpl: put.fetchImpl });
+      expect(status).toBe(200);
+      expect(body.slot.publicId).toBe(PUBLIC_ID);
+      expect((await getDraft(redis)).slots[SLOT_KEY].publicId).toBe(PUBLIC_ID);
+    }
   });
 
   it('accepts jpeg assets as jpg and normalises the version', async () => {
