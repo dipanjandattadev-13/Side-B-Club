@@ -56,13 +56,13 @@ export function createRedis({ url, token, fetchImpl = fetch }) {
 /**
  * Build a Redis client from environment variables.
  * @param {Record<string, string | undefined>} env
- * @param {{ readonly?: boolean }} [options] readonly picks the build token
+ * @param {{ readonly?: boolean, fetchImpl?: typeof fetch }} [options] readonly picks the build token
  */
-export function redisFromEnv(env, { readonly = false } = {}) {
+export function redisFromEnv(env, { readonly = false, fetchImpl = fetch } = {}) {
   const url = env.UPSTASH_REDIS_REST_URL;
   const token = readonly
     ? env.UPSTASH_REDIS_REST_READONLY_TOKEN || env.UPSTASH_REDIS_REST_TOKEN
     : env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) return null;
-  return createRedis({ url, token });
+  return createRedis({ url, token, fetchImpl });
 }

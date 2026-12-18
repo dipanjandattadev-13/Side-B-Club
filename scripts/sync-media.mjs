@@ -37,14 +37,19 @@ const safeSlug = (key) => key.replace(/[^a-z0-9]+/g, '-');
 
 /* ------------------------------------------------------------------ content */
 
-async function readPublished(env) {
-  /* Prefer the read-only token, but if it is missing/invalid and a separate
-     read-write token exists, fall back to that instead of silently building
-     seed content. */
+/**
+ * Read the published content document from Redis for the build.
+ * Prefer the read-only token, but if it is missing/invalid and a separate
+ * read-write token exists, fall back to that instead of silently building
+ * seed content.
+ * @param {Record<string, string | undefined>} env
+ * @param {typeof fetch} [fetchImpl]
+ */
+export async function readPublished(env, fetchImpl = fetch) {
   const candidates = [];
-  const readonly = redisFromEnv(env, { readonly: true });
+  const readonly = redisFromEnv(env, { readonly: true, fetchImpl });
   if (readonly) candidates.push({ client: readonly, label: 'read-only token' });
-  const readwrite = redisFromEnv(env, { readonly: false });
+  const readwrite = redisFromEnv(env, { readonly: false, fetchImpl });
   const readonlyToken = env.UPSTASH_REDIS_REST_READONLY_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
   if (readwrite && env.UPSTASH_REDIS_REST_TOKEN !== readonlyToken) {
     candidates.push({ client: readwrite, label: 'read-write token' });
@@ -158,17 +163,49 @@ async function ensureDownloaded(url, destination, fetchImpl) {
   fs.writeFileSync(destination, buffer);
 }
 
+/** Stable identity of one uploaded asset: changes whenever it is replaced. */
+export function assetId(slotValue) {
+  return `${slotValue.publicId}@${slotValue.version}`;
+}
+
+/** Short, filename-safe content hash so every upload gets its own URL. */
+function assetHash(id) {
+  return createHash('sha256').update(id).digest('hex').slice(0, 10);
+}
+
+/**
+ * Content-addressed file names for one managed image slot/width. The hash is
+ * derived from the Cloudinary public id + version, so replacing an image
+ * produces new URLs and browsers/CDNs can never serve a stale cached file.
+ * @param {{ key: string }} slot
+ * @param {{ publicId: string, version: number }} slotValue
+ * @param {number} width
+ */
+export function managedImagePaths(slot, slotValue, width) {
+  const base = `media/managed/${safeSlug(slot.key)}-${width}-${assetHash(assetId(slotValue))}`;
+  return { webp: `${base}.webp`, avif: `${base}.avif` };
+}
+
+/**
+ * Content-addressed file names for one managed video slot (clip + poster).
+ * @param {{ key: string }} slot
+ * @param {{ publicId: string, version: number }} slotValue
+ */
+export function managedVideoPaths(slot, slotValue) {
+  const base = `media/managed/${safeSlug(slot.key)}-${assetHash(assetId(slotValue))}`;
+  return { mp4: `${base}.mp4`, poster: `${base}-poster.webp` };
+}
+
 async function managedImageEntry(slot, slotValue, cloud, fetchImpl, cache) {
-  const slug = safeSlug(slot.key);
   const cacheKey = slot.key;
-  const id = `${slotValue.publicId}@${slotValue.version}`;
+  const id = assetId(slotValue);
   const sources = [];
   const allCached =
     cache[cacheKey] === id &&
-    slot.widths.every((width) => fs.existsSync(path.join(PUBLIC_DIR, 'media', 'managed', `${slug}-${width}.webp`)));
+    slot.widths.every((width) => fs.existsSync(path.join(PUBLIC_DIR, managedImagePaths(slot, slotValue, width).webp)));
   for (const width of slot.widths) {
-    const webpRel = `media/managed/${slug}-${width}.webp`;
-    const avifRel = `media/managed/${slug}-${width}.avif`;
+    const webpRel = managedImagePaths(slot, slotValue, width).webp;
+    const avifRel = managedImagePaths(slot, slotValue, width).avif;
     const source = { w: width, webp: webpRel };
     if (allCached || !slot.widths.length) {
       sources.push(source);
@@ -206,11 +243,10 @@ async function managedImageEntry(slot, slotValue, cloud, fetchImpl, cache) {
 }
 
 async function managedVideoEntry(slot, slotValue, cloud, fetchImpl, cache) {
-  const slug = safeSlug(slot.key);
-  const id = `${slotValue.publicId}@${slotValue.version}`;
+  const id = assetId(slotValue);
   const width = slot.renderWidth || slot.seedWidth;
-  const mp4Rel = `media/managed/${slug}.mp4`;
-  const posterRel = `media/managed/${slug}-poster.webp`;
+  const mp4Rel = managedVideoPaths(slot, slotValue).mp4;
+  const posterRel = managedVideoPaths(slot, slotValue).poster;
   if (cache[slot.key] !== id) {
     await ensureDownloaded(
       videoRenditionUrl(cloud, slotValue.publicId, slotValue.version, width),
@@ -265,7 +301,7 @@ export async function syncMedia({ env = process.env, fetchImpl = fetch } = {}) {
   const seedResult = parseWith(ContentSchema, seed);
   if (!seedResult.ok) throw new Error(`content.seed.json is invalid:\n  ${seedResult.errors.join('\n  ')}`);
 
-  const published = await readPublished(env);
+  const published = await readPublished(env, fetchImpl);
   const content = mergeContent(seedResult.data, published);
   const cloud = cloudinaryFromEnv(env);
   let cache = {};

@@ -87,9 +87,12 @@ describe('vercel.json', () => {
     expect(header('/api/(.*)', 'X-Robots-Tag')).toContain('noindex');
   });
 
-  it('caches hashed assets and fonts immutably', () => {
+  it('caches hashed assets, fonts and content-addressed managed media immutably', () => {
     expect(header('/assets/(.*)', 'Cache-Control')).toBe('public, max-age=31536000, immutable');
     expect(header('/fonts/(.*)', 'Cache-Control')).toBe('public, max-age=31536000, immutable');
+    // Managed uploads get a new hashed filename on every replacement, so the
+    // old URL can be cached forever without ever hiding a new upload.
+    expect(header('/media/managed/(.*)', 'Cache-Control')).toBe('public, max-age=31536000, immutable');
     expect(header('/content/(.*)', 'Cache-Control')).toBe('public, max-age=0, must-revalidate');
   });
 });
