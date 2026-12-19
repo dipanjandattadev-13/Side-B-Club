@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import sessionRoute from '../../api/admin/session.js';
 import contentRoute from '../../api/admin/content.js';
-import productsRoute from '../../api/admin/draft/products.js';
-import discardRoute from '../../api/admin/draft/discard.js';
+// Products (PUT) and discard (POST) share one Vercel Function (/api/admin/draft).
+import draftRoute from '../../api/admin/draft.js';
 import signUploadRoute from '../../api/admin/sign-upload.js';
 import slotRoute from '../../api/admin/slots/[key].js';
 import publishRoute from '../../api/admin/publish.js';
@@ -35,6 +35,9 @@ import {
   CSRF,
   SESSION_ID,
 } from './helpers.js';
+
+const productsRoute = draftRoute;
+const discardRoute = draftRoute;
 
 const NOW = Date.now();
 const SLOT_KEY = 'duo.left.photo';
@@ -144,7 +147,7 @@ describe('session and content endpoints', () => {
   });
 });
 
-describe('PUT /api/admin/draft/products', () => {
+describe('PUT /api/admin/draft (products)', () => {
   const validProducts = () => seed.products.map((product) => ({ ...product, name: `${product.name}` }));
 
   it('updates names and prices in the draft only', async () => {
@@ -229,7 +232,7 @@ describe('PUT /api/admin/draft/products', () => {
   });
 });
 
-describe('POST /api/admin/draft/discard', () => {
+describe('POST /api/admin/draft (discard)', () => {
   it('resets the draft to the published document', async () => {
     const { deps, redis } = await setup();
     await setProductsInDraft(

@@ -174,7 +174,7 @@ async function saveProducts() {
     return;
   }
   await run(async () => {
-    const result = await api('/api/admin/draft/products', { method: 'PUT', body: { products } });
+    const result = await api('/api/admin/draft', { method: 'PUT', body: { products } });
     state.content.draft = result.draft;
     state.content.dirty = result.dirty;
     toast('Products saved. Click Publish at the top to make them live.');
@@ -184,7 +184,7 @@ async function saveProducts() {
 async function discardChanges() {
   if (!window.confirm('Throw away all unpublished changes?')) return;
   await run(async () => {
-    await api('/api/admin/draft/discard', { method: 'POST', body: {} });
+    await api('/api/admin/draft', { method: 'POST', body: {} });
     clearAllLocalPreviews();
     // Reload the whole admin state so previews match the live site again.
     await refreshContent();
@@ -203,12 +203,9 @@ async function publish() {
     const result = await api('/api/admin/publish', { method: 'POST', body: { note } });
     await refreshContent();
     render();
-    const deployHint = result.deploy?.triggered
-      ? 'The rebuild has been triggered; the live site updates in about a minute.'
-      : result.deploy?.reason === 'not_configured'
-        ? 'Automatic rebuild is NOT configured (VERCEL_DEPLOY_HOOK_URL), so the live site will not change until you redeploy from Vercel.'
-        : 'The rebuild could not be triggered; redeploy from Vercel to make it live.';
-    toast(`Published v${result.version}. ${deployHint}`, { error: !result.deploy?.triggered });
+    // The public site reads published content live from /api/public, so it is
+    // already showing this version - no rebuild wait.
+    toast(`Published v${result.version} — live now.`);
   });
 }
 

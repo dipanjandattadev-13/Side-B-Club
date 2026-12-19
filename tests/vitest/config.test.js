@@ -26,6 +26,12 @@ describe('vercel.json', () => {
     expect(config.installCommand).toBe('npm ci');
     expect(config.outputDirectory).toBe('dist');
     expect(config.functions['api/admin/**/*.js']).toMatchObject({ maxDuration: 15 });
+    expect(config.functions['api/public.js']).toMatchObject({ maxDuration: 10 });
+  });
+
+  it('stays within the Vercel Hobby plan limit of 12 Serverless Functions', () => {
+    const functions = walk(resolve(root, 'api')).filter((file) => file.endsWith('.js'));
+    expect(functions.length).toBeLessThanOrEqual(12);
   });
 
   it('rewrites /admin and /admin/* to the admin entry without swallowing assets', () => {
@@ -56,8 +62,10 @@ describe('vercel.json', () => {
     expect(directives['base-uri']).toBe("'self'");
     expect(directives['form-action']).toBe("'self'");
     expect(directives['connect-src']).toBe("'self'");
-    expect(directives['img-src']).toBe("'self' data:");
-    expect(directives['media-src']).toBe("'self'");
+    // Managed uploads are served straight from Cloudinary's CDN so publishes
+    // are visible immediately without a rebuild.
+    expect(directives['img-src']).toBe("'self' data: https://res.cloudinary.com");
+    expect(directives['media-src']).toBe("'self' https://res.cloudinary.com");
     expect(directives['worker-src']).toBe("'none'");
     expect(csp).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
   });
@@ -84,6 +92,7 @@ describe('vercel.json', () => {
       expect(csp).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
     }
     expect(header('/api/(.*)', 'Cache-Control')).toBe('no-store, max-age=0');
+    expect(header('/api/(.*)', 'Vercel-CDN-Cache-Control')).toBe('no-store');
     expect(header('/api/(.*)', 'X-Robots-Tag')).toContain('noindex');
   });
 

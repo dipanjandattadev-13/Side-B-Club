@@ -1,17 +1,41 @@
-/* PUT /api/admin/draft/products - edit product names and USD prices in the draft. */
+/* /api/admin/draft - unpublished edits before Publish.
+     PUT  edit product names and USD prices in the draft
+     POST throw away unpublished edits (draft = published)
+   Both methods share one Vercel Function to stay within the Hobby plan's
+   12-function limit. */
 
-import { defineAdminRoute } from '../../../server/admin-route.js';
-import { HttpError } from '../../../server/http.js';
-import { ProductsUpdateSchema, parseWith, MAX_PRODUCTS } from '../../../shared/schema.js';
-import { PRODUCT_IDS } from '../../../src/data/catalogue.js';
-import { appendAudit, getDraft, getPublished, isDirty, setProductsInDraft } from '../../../server/content-store.js';
-import { LIMITS } from '../../../server/rate-limit.js';
+import { defineAdminRoute } from '../../server/admin-route.js';
+import { HttpError } from '../../server/http.js';
+import { ProductsUpdateSchema, parseWith, MAX_PRODUCTS, z } from '../../shared/schema.js';
+import { PRODUCT_IDS } from '../../src/data/catalogue.js';
+import {
+  appendAudit,
+  getDraft,
+  getPublished,
+  isDirty,
+  saveDraft,
+  setProductsInDraft,
+} from '../../server/content-store.js';
+import { LIMITS } from '../../server/rate-limit.js';
+
+const DiscardSchema = z.object({}).strict();
 
 export default defineAdminRoute({
-  methods: ['PUT'],
+  methods: ['PUT', 'POST'],
   mutation: true,
   rateLimit: { ...LIMITS.edit, by: 'session' },
-  async handler({ redis, session, body }) {
+  async handler({ req, redis, session, body }) {
+    if (String(req.method || '').toUpperCase() === 'POST') {
+      if (body !== null) {
+        const parsed = parseWith(DiscardSchema, body);
+        if (!parsed.ok) throw new HttpError(400, parsed.errors.join('; '), 'invalid_request');
+      }
+      const published = await getPublished(redis);
+      const draft = await saveDraft(redis, published);
+      await appendAudit(redis, { action: 'draft.discard', by: session.login });
+      return { status: 200, body: { draft, dirty: false } };
+    }
+
     const parsed = parseWith(ProductsUpdateSchema, body);
     if (!parsed.ok) throw new HttpError(400, parsed.errors.join('; '), 'invalid_products');
     const products = parsed.data.products;

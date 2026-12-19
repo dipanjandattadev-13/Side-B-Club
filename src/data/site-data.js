@@ -1,11 +1,13 @@
 /* SIDE B CLUB — runtime site data (src/data/site-data.js).
-   Reads the JSON written by scripts/sync-media.mjs at build time:
+   First asks /api/public, which serves the published products/slots and the
+   media manifest from Redis + Cloudinary on every request, so an admin publish
+   is visible on the next refresh with no rebuild wait.
+   If that endpoint is unavailable (local preview, static hosting, outage), it
+   falls back to the JSON written by scripts/sync-media.mjs at build time:
      content/content.generated.json  - published products (name, price) + slot values
      media/media-manifest.json       - resolved media URLs for every slot
-   (both live under public/, so they are served from the site root).
-   Either fetch may fail (offline, first checkout before a sync, static file
-   hosting); the committed seed content and seed media paths then take over,
-   so the site never renders an empty catalogue. */
+   If both fail, the committed seed content and seed media paths take over, so
+   the site never renders an empty catalogue. */
 
 import seed from '../../content/content.seed.json';
 import { createMediaLookup } from '../lib/media.js';
@@ -20,6 +22,19 @@ async function fetchJson(url) {
   } catch {
     return null;
   }
+}
+
+/** Live { content, manifest } from the public API, or null when unavailable. */
+async function fetchLive() {
+  const live = await fetchJson('/api/public');
+  const valid =
+    live &&
+    live.content &&
+    typeof live.content === 'object' &&
+    live.manifest &&
+    live.manifest.slots &&
+    typeof live.manifest.slots === 'object';
+  return valid ? live : null;
 }
 
 /** Merge fetched products over the seed catalogue, keeping only valid values. */
@@ -48,10 +63,10 @@ export function mergeProducts(publishedProducts, seedProducts = seed.products) {
  * @returns {Promise<{ source: 'published' | 'seed', products: Array<{id:string,name:string,price:number}>, media: ReturnType<typeof createMediaLookup> }>}
  */
 export async function loadSiteData() {
-  const [content, manifest] = await Promise.all([
-    fetchJson('content/content.generated.json'),
-    fetchJson('media/media-manifest.json'),
-  ]);
+  const live = await fetchLive();
+  const [content, manifest] = live
+    ? [live.content, live.manifest]
+    : await Promise.all([fetchJson('content/content.generated.json'), fetchJson('media/media-manifest.json')]);
 
   const validContent =
     content && Array.isArray(content.products) && content.products.length && content.slots ? content : null;
