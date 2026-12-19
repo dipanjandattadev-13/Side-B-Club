@@ -177,19 +177,19 @@ async function saveProducts() {
     const result = await api('/api/admin/draft/products', { method: 'PUT', body: { products } });
     state.content.draft = result.draft;
     state.content.dirty = result.dirty;
-    toast('Products saved to the draft. Publish to make them live.');
+    toast('Products saved. Click Publish at the top to make them live.');
   });
 }
 
-async function discardDraft() {
-  if (!window.confirm('Throw away all unpublished edits?')) return;
+async function discardChanges() {
+  if (!window.confirm('Throw away all unpublished changes?')) return;
   await run(async () => {
     await api('/api/admin/draft/discard', { method: 'POST', body: {} });
     clearAllLocalPreviews();
-    // Reload the whole admin state so draft previews match the discarded draft.
+    // Reload the whole admin state so previews match the live site again.
     await refreshContent();
     render();
-    toast('Draft discarded.');
+    toast('Unpublished changes discarded.');
   });
 }
 
@@ -197,7 +197,7 @@ async function publish() {
   const note = document.querySelector('#publishNote')?.value.trim() || '';
   const question = state.content?.dirty
     ? 'Publish these changes? The live site will rebuild.'
-    : 'The draft matches the published site. Publish anyway (for example after resetting a slot)?';
+    : 'Nothing has changed since the last publish. Publish anyway?';
   if (!window.confirm(question)) return;
   await run(async () => {
     const result = await api('/api/admin/publish', { method: 'POST', body: { note } });
@@ -278,7 +278,7 @@ function refreshSlotPreview(card, slot, value) {
       note = h('div', { class: 'slot-local-note', role: 'status' });
       card.querySelector('.slot-meta')?.before(note);
     }
-    note.textContent = `Selected: ${local.name} — not uploaded yet. Click Upload to add it to the draft.`;
+    note.textContent = `Selected: ${local.name} — not uploaded yet. Click Upload to add it.`;
   } else {
     note?.remove();
   }
@@ -354,15 +354,15 @@ async function uploadSlot(slot, fileInput, button) {
         button.textContent = 'Upload';
       }
     }
-    // Only a server-verified upload reaches this point: update the draft,
-    // show its preview and re-render the card immediately.
+    // Only a server-verified upload reaches this point: save it, show its
+    // preview and re-render the card immediately.
     revokeLocalPreview(slot.key);
     state.content.draft = result.draft;
     state.content.dirty = result.dirty;
     if (result.preview) state.previews[slot.key] = result.preview;
     else delete state.previews[slot.key];
     render();
-    toast('Upload verified and saved to the draft. Click Publish to make it live.');
+    toast('Upload saved. Click Publish at the top to make it live.');
   });
 }
 
@@ -375,7 +375,7 @@ async function resetSlot(slot) {
     state.content.dirty = result.dirty;
     delete state.previews[slot.key];
     render();
-    toast('Slot reset to its seed asset in the draft.');
+    toast('Slot reset to its built-in image. Click Publish at the top to make it live.');
   });
 }
 
@@ -476,10 +476,10 @@ function renderProducts() {
     ),
     h(
       'div',
-      { class: 'toolbar', style: undefined },
+      { class: 'toolbar' },
       h('button', {
         type: 'button',
-        text: 'Save products to draft',
+        text: 'Save products',
         onClick: () => saveProducts().catch((error) => toast(error.message, { error: true })),
       }),
     ),
@@ -512,14 +512,14 @@ function slotPreview(slot, value) {
       alt: `Selected image for ${slot.label} (not uploaded yet)`,
     });
   }
-  // A server-verified draft upload takes priority over the built manifest,
-  // which only reflects the last published build. Videos preview their poster.
-  const draftPreview = value?.publicId ? state.previews?.[slot.key] : null;
-  if (draftPreview?.src) {
+  // A server-verified upload takes priority over the built manifest, which
+  // only reflects the last published build. Videos preview their poster.
+  const uploadedPreview = value?.publicId ? state.previews?.[slot.key] : null;
+  if (uploadedPreview?.src) {
     return h('img', {
       class: 'slot-preview',
-      src: draftPreview.src,
-      alt: `Draft preview for ${slot.label}`,
+      src: uploadedPreview.src,
+      alt: `Uploaded preview for ${slot.label}`,
       loading: 'lazy',
     });
   }
@@ -594,21 +594,16 @@ function renderSlots() {
                 h('div', { class: 'slot-key', text: slot.key }),
               ]),
               h('span', {
-                class: `chip${managed ? ' managed' : ''}${managed && pending ? ' draft' : ''}`,
-                text: managed ? (pending ? 'Managed · draft' : 'Managed') : 'Seed',
+                class: `chip${managed ? ' managed' : ''}${managed && pending ? ' pending' : ''}`,
+                text: managed ? (pending ? 'Not live yet' : 'Live') : 'Seed',
               }),
             ]),
             slotPreview(slot, value),
             managed && pending
-              ? h('div', { class: 'slot-draft-note' }, [
-                  h('span', { text: 'Draft preview — not live until published.' }),
-                  h('button', {
-                    type: 'button',
-                    class: 'secondary publish-inline',
-                    text: 'Publish now',
-                    onClick: () => publish(),
-                  }),
-                ])
+              ? h('div', {
+                  class: 'slot-pending-note',
+                  text: 'Uploaded — click Publish at the top to make it live.',
+                })
               : null,
             h('div', { class: 'slot-meta', text: meta }),
             h('div', { class: 'slot-actions' }, [
@@ -628,7 +623,7 @@ function renderSlots() {
     h('h2', { text: `Media slots (${registry.length})` }),
     h('p', {
       class: 'hint',
-      text: 'Uploads are signed by the server, verified with Cloudinary, and only go live after you publish. Any image size or aspect ratio is accepted (the site crops it to fit its frame). SVG files are always rejected. Alt text is generated in code and is not editable here.',
+      text: 'Uploads are signed by the server, verified with Cloudinary, and go live when you click Publish at the top. Any image size or aspect ratio is accepted (the site crops it to fit its frame). SVG files are always rejected. Alt text is generated in code and is not editable here.',
     }),
     blocks,
   ]);
@@ -720,8 +715,8 @@ function renderApp() {
         class: `status ${dirty ? 'dirty' : 'clean'}`,
         role: 'status',
         text: dirty
-          ? `Draft has unpublished changes (live: v${content.published.version}) — click Publish to make them live`
-          : `Published v${content.published.version} — draft matches live`,
+          ? `Unpublished changes (live: v${content.published.version}) — click Publish to make them live`
+          : `Live v${content.published.version} — everything is published`,
       }),
       h('input', {
         type: 'text',
@@ -734,8 +729,8 @@ function renderApp() {
       h('button', {
         type: 'button',
         class: 'secondary',
-        text: 'Discard draft',
-        onClick: discardDraft,
+        text: 'Discard changes',
+        onClick: discardChanges,
         disabled: !dirty,
       }),
     ]),
