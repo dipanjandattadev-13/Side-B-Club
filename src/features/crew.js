@@ -288,9 +288,12 @@ export function initCrew({
     const dx = clientX - lastX;
     if (dx !== 0) {
       // Smoothed velocity in px/ms, used to recognise a quick flick.
+      // Cap dt so a stalled frame (or a finger resting still) cannot inflate it.
       velocity = velocity * 0.55 + (dx / dt) * 0.45;
       lastX = clientX;
       lastT = now;
+    } else if (now - lastT > 80) {
+      velocity = 0;
     }
     const perCard = Math.max(150, document.documentElement.clientWidth * 0.26);
     pos = startPos - (clientX - startX) / perCard;
@@ -302,7 +305,9 @@ export function initCrew({
      the finger travelled a short distance; otherwise snap to the nearest. */
   function dragTarget() {
     const offset = pos - startPos;
-    const flicked = Math.abs(velocity) > 0.35 && Math.abs(offset) > 0.05;
+    // Holding the finger still before lifting is not a flick.
+    const stalled = performance.now() - lastT > 90;
+    const flicked = !stalled && Math.abs(velocity) > 0.35 && Math.abs(offset) > 0.05;
     if (!flicked) return Math.round(pos);
     const base = Math.round(startPos);
     return offset > 0 ? Math.max(Math.round(pos), base + 1) : Math.min(Math.round(pos), base - 1);
@@ -422,7 +427,9 @@ export function initCrew({
         if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
         if (Math.abs(dx) > Math.abs(dy) * 1.15) {
           touchMode = 'drag';
-          beginDrag(touchStartX);
+          // Anchor at the current point rather than the touchstart: the
+          // direction-lock distance must not read as a sudden flick.
+          beginDrag(touch.clientX);
         } else {
           touchMode = 'scroll';
           return;
