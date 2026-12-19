@@ -1,9 +1,9 @@
 /* GET /api/admin/content - everything the admin UI needs in one response:
-   published + draft documents, revision/audit summaries, slot registry
-   metadata, draft preview URLs and the publish rate limit. */
+   the live published document, the fixed slot registry with metadata, preview
+   URLs for every uploaded slot and the upload limits. */
 
 import { defineAdminRoute } from '../../server/admin-route.js';
-import { getContentState, seedContent } from '../../server/content-store.js';
+import { getPublished, seedContent } from '../../server/content-store.js';
 import { SLOTS, VIDEO_POSTER_SLOT } from '../../src/config/slots.js';
 import { LIMITS } from '../../server/rate-limit.js';
 import { draftPreview } from '../../server/cloudinary.js';
@@ -25,11 +25,11 @@ const registry = SLOTS.map((slot) => ({
   posterSlot: VIDEO_POSTER_SLOT[slot.key] ?? null,
 }));
 
-/** Preview URLs for every draft slot that currently holds an admin upload. */
-function draftPreviews(draft, cloud) {
+/** Preview URLs for every published slot that holds an admin upload. */
+function publishedPreviews(published, cloud) {
   const previews = {};
   for (const slot of SLOTS) {
-    const preview = draftPreview({ cloud, slot, value: draft.slots[slot.key] });
+    const preview = draftPreview({ cloud, slot, value: published.slots[slot.key] });
     if (preview) previews[slot.key] = preview;
   }
   return previews;
@@ -38,16 +38,15 @@ function draftPreviews(draft, cloud) {
 export default defineAdminRoute({
   methods: ['GET'],
   async handler({ redis, cloud }) {
-    const state = await getContentState(redis);
+    const published = await getPublished(redis);
     return {
       status: 200,
       body: {
-        ...state,
+        published,
         seedVersion: seedContent().version,
         registry,
-        previews: draftPreviews(state.draft, cloud),
+        previews: publishedPreviews(published, cloud),
         limits: {
-          publishPerHour: LIMITS.publish.limit,
           editPerMinute: LIMITS.edit.limit,
           signUploadPerMinute: LIMITS.signUpload.limit,
         },

@@ -1,9 +1,11 @@
 /* SIDE B CLUB - admin app (admin/admin.js).
-   Vanilla JS, no framework: the admin only edits 13 names/prices and the media
-   slots, so a small DOM helper is enough. Everything shown here comes from
-   /api/admin/* (JSON) or the media manifest; every value is inserted with
-   textContent / attributes, never as HTML. Mutations send the per-session CSRF
-   token in the x-sbc-csrf header. */
+   Vanilla JS, no framework: the admin only replaces media in the fixed slot
+   registry, so a small DOM helper is enough. Uploading a new file updates the
+   live published content immediately and permanently deletes the file it
+   replaced from Cloudinary. Everything shown here comes from /api/admin/*
+   (JSON) or the media manifest; every value is inserted with textContent /
+   attributes, never as HTML. Mutations send the per-session CSRF token in the
+   x-sbc-csrf header. */
 
 import './admin.css';
 
@@ -65,19 +67,13 @@ function formatBytes(bytes) {
   return `${Math.round(bytes / 1024)} KB`;
 }
 
-function formatWhen(iso) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return String(iso || '');
-  return date.toLocaleString();
-}
-
 let toastTimer = 0;
 function toast(message, { error = false } = {}) {
   document.querySelector('.toast')?.remove();
   const node = h('div', { class: `toast${error ? ' error' : ''}`, role: error ? 'alert' : 'status', text: message });
   document.body.append(node);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.remove(), error ? 6000 : 3200);
+  toastTimer = setTimeout(() => node.remove(), error ? 6000 : 3600);
 }
 
 class ApiError extends Error {
@@ -161,64 +157,6 @@ async function signOut() {
   render();
 }
 
-async function saveProducts() {
-  const rows = [...document.querySelectorAll('#productRows tr')];
-  const products = rows.map((row) => ({
-    id: row.dataset.id,
-    name: row.querySelector('input[name="name"]').value.trim(),
-    price: Number(row.querySelector('input[name="price"]').value),
-  }));
-  const bad = products.find((p) => !p.name || !Number.isFinite(p.price) || p.price < 0);
-  if (bad) {
-    toast('Every product needs a name and a price of 0 or more.', { error: true });
-    return;
-  }
-  await run(async () => {
-    const result = await api('/api/admin/draft', { method: 'PUT', body: { products } });
-    state.content.draft = result.draft;
-    state.content.dirty = result.dirty;
-    toast('Products saved. Click Publish at the top to make them live.');
-  });
-}
-
-async function discardChanges() {
-  if (!window.confirm('Throw away all unpublished changes?')) return;
-  await run(async () => {
-    await api('/api/admin/draft', { method: 'POST', body: {} });
-    clearAllLocalPreviews();
-    // Reload the whole admin state so previews match the live site again.
-    await refreshContent();
-    render();
-    toast('Unpublished changes discarded.');
-  });
-}
-
-async function publish() {
-  const note = document.querySelector('#publishNote')?.value.trim() || '';
-  const question = state.content?.dirty
-    ? 'Publish these changes? The live site will rebuild.'
-    : 'Nothing has changed since the last publish. Publish anyway?';
-  if (!window.confirm(question)) return;
-  await run(async () => {
-    const result = await api('/api/admin/publish', { method: 'POST', body: { note } });
-    await refreshContent();
-    render();
-    // The public site reads published content live from /api/public, so it is
-    // already showing this version - no rebuild wait.
-    toast(`Published v${result.version} — live now.`);
-  });
-}
-
-async function rollback(version) {
-  if (!window.confirm(`Restore version ${version} as a new published version?`)) return;
-  await run(async () => {
-    const result = await api('/api/admin/rollback', { method: 'POST', body: { revision: version } });
-    await refreshContent();
-    render();
-    toast(`Restored v${version} as v${result.version}.`);
-  });
-}
-
 function mimeFor(file) {
   if (file.type) return file.type;
   const ext = String(file.name).split('.').pop().toLowerCase();
@@ -275,7 +213,7 @@ function refreshSlotPreview(card, slot, value) {
       note = h('div', { class: 'slot-local-note', role: 'status' });
       card.querySelector('.slot-meta')?.before(note);
     }
-    note.textContent = `Selected: ${local.name} — not uploaded yet. Click Upload to add it.`;
+    note.textContent = `Selected: ${local.name} — not uploaded yet. Click Upload to replace the live file.`;
   } else {
     note?.remove();
   }
@@ -283,7 +221,7 @@ function refreshSlotPreview(card, slot, value) {
 
 function handleFileChoice(slot, fileInput) {
   const card = fileInput.closest('.slot');
-  const value = state.content.draft.slots[slot.key];
+  const value = state.content.published.slots[slot.key];
   const file = fileInput.files && fileInput.files[0];
   if (!file) {
     revokeLocalPreview(slot.key);
@@ -313,6 +251,7 @@ async function uploadSlot(slot, fileInput, button) {
     toast(problem, { error: true });
     return;
   }
+  const replacing = Boolean(state.content.published.slots[slot.key]?.publicId);
 
   await run(async () => {
     button.disabled = true;
@@ -339,10 +278,10 @@ async function uploadSlot(slot, fileInput, button) {
         body: { publicId: uploaded.public_id, version: Number(uploaded.version) || 1 },
       });
     } catch (error) {
-      // Failed upload: drop the local visual and go back to the previous preview.
+      // Failed upload: drop the local visual and go back to the live preview.
       revokeLocalPreview(slot.key);
       if (fileInput.isConnected) fileInput.value = '';
-      refreshSlotPreview(button.closest('.slot'), slot, state.content.draft.slots[slot.key]);
+      refreshSlotPreview(button.closest('.slot'), slot, state.content.published.slots[slot.key]);
       throw error;
     } finally {
       // A successful upload re-renders the card, detaching the old button.
@@ -351,28 +290,17 @@ async function uploadSlot(slot, fileInput, button) {
         button.textContent = 'Upload';
       }
     }
-    // Only a server-verified upload reaches this point: save it, show its
-    // preview and re-render the card immediately.
+    // Only a server-verified upload reaches this point: it is already live.
     revokeLocalPreview(slot.key);
-    state.content.draft = result.draft;
-    state.content.dirty = result.dirty;
-    if (result.preview) state.previews[slot.key] = result.preview;
-    else delete state.previews[slot.key];
+    await refreshContent();
     render();
-    toast('Upload saved. Click Publish at the top to make it live.');
-  });
-}
-
-async function resetSlot(slot) {
-  if (!window.confirm(`Reset "${slot.label}" to the built-in seed image? This needs a recent sign-in.`)) return;
-  await run(async () => {
-    const result = await api(`/api/admin/slots/${encodeURIComponent(slot.key)}`, { method: 'DELETE' });
-    revokeLocalPreview(slot.key);
-    state.content.draft = result.draft;
-    state.content.dirty = result.dirty;
-    delete state.previews[slot.key];
-    render();
-    toast('Slot reset to its built-in image. Click Publish at the top to make it live.');
+    if (replacing) {
+      toast(
+        result.deleted > 0 ? 'Replaced — live now. The old file was deleted from Cloudinary.' : 'Replaced — live now.',
+      );
+    } else {
+      toast('Uploaded — live now.');
+    }
   });
 }
 
@@ -399,7 +327,7 @@ async function run(task) {
 function renderLogin() {
   const wrap = h('div', { class: 'login' }, [
     h('h1', { text: 'SIDE B CLUB — Admin' }),
-    h('p', { text: 'This area is private. Sign in with the owner GitHub account to edit the collection and media.' }),
+    h('p', { text: 'This area is private. Sign in with the owner GitHub account to replace media.' }),
   ]);
   if (state.error && ERROR_MESSAGES[state.error]) {
     wrap.append(h('p', { class: 'status dirty', role: 'alert', text: ERROR_MESSAGES[state.error] }));
@@ -407,80 +335,6 @@ function renderLogin() {
   const link = h('a', { class: 'btn', href: '/api/admin/login', text: 'Sign in with GitHub' });
   wrap.append(link);
   return wrap;
-}
-
-function renderProducts() {
-  const draft = state.content.draft;
-  const published = new Map(state.content.published.products.map((product) => [product.id, product]));
-  const rows = draft.products.map((product) => {
-    const live = published.get(product.id);
-    const changed = live && (live.name !== product.name || live.price !== product.price);
-    return h(
-      'tr',
-      { dataset: { id: product.id } },
-      h('td', {}, h('code', { text: product.id })),
-      h(
-        'td',
-        {},
-        h('input', {
-          type: 'text',
-          name: 'name',
-          value: product.name,
-          maxLength: 40,
-          'aria-label': `Name for ${product.id}`,
-        }),
-      ),
-      h(
-        'td',
-        { class: 'price-cell' },
-        h('input', {
-          type: 'number',
-          name: 'price',
-          value: String(product.price),
-          min: 0,
-          max: 9999,
-          step: 0.01,
-          'aria-label': `USD price for ${product.id}`,
-        }),
-      ),
-      h('td', { text: changed ? 'edited' : '' }),
-    );
-  });
-  return h('section', { class: 'panel' }, [
-    h('h2', { text: 'Collection — names and USD prices' }),
-    h('p', {
-      class: 'hint',
-      text: 'Only product names (max 40 characters) and USD prices are editable. Everything else about a product is fixed in code.',
-    }),
-    h(
-      'div',
-      { class: 'scroll-x' },
-      h('table', { class: 'table' }, [
-        h(
-          'thead',
-          {},
-          h(
-            'tr',
-            {},
-            h('th', { text: 'ID' }),
-            h('th', { text: 'Name' }),
-            h('th', { text: 'Price' }),
-            h('th', { text: '' }),
-          ),
-        ),
-        h('tbody', { id: 'productRows' }, rows),
-      ]),
-    ),
-    h(
-      'div',
-      { class: 'toolbar' },
-      h('button', {
-        type: 'button',
-        text: 'Save products',
-        onClick: () => saveProducts().catch((error) => toast(error.message, { error: true })),
-      }),
-    ),
-  ]);
 }
 
 function assetSrc(src) {
@@ -509,14 +363,14 @@ function slotPreview(slot, value) {
       alt: `Selected image for ${slot.label} (not uploaded yet)`,
     });
   }
-  // A server-verified upload takes priority over the built manifest, which
-  // only reflects the last published build. Videos preview their poster.
+  // A live uploaded slot previews straight from Cloudinary; built-in slots
+  // fall back to the committed media manifest or seed file.
   const uploadedPreview = value?.publicId ? state.previews?.[slot.key] : null;
   if (uploadedPreview?.src) {
     return h('img', {
       class: 'slot-preview',
       src: uploadedPreview.src,
-      alt: `Uploaded preview for ${slot.label}`,
+      alt: `Live preview for ${slot.label}`,
       loading: 'lazy',
     });
   }
@@ -524,7 +378,7 @@ function slotPreview(slot, value) {
   if (slot.kind === 'video') {
     const posterKey = entry?.posterSlot;
     const poster = posterKey ? state.manifest?.slots?.[posterKey] : null;
-    const src = poster?.src || value?.poster?.src || '';
+    const src = poster?.src || '';
     if (src) {
       return h('img', {
         class: 'slot-preview',
@@ -546,7 +400,7 @@ function slotPreview(slot, value) {
 
 function renderSlots() {
   const registry = state.content.registry || [];
-  const draftSlots = state.content.draft.slots;
+  const liveSlots = state.content.published.slots;
   const sections = [];
   for (const slot of registry) {
     let group = sections.find((item) => item.name === slot.section);
@@ -566,10 +420,8 @@ function renderSlots() {
         'div',
         { class: 'slots-grid' },
         group.slots.map((slot) => {
-          const value = draftSlots[slot.key];
+          const value = liveSlots[slot.key];
           const managed = Boolean(value?.publicId);
-          const live = state.content.published.slots[slot.key];
-          const pending = managed !== Boolean(live?.publicId) || (managed && live?.publicId !== value?.publicId);
           const fileInput = h('input', {
             type: 'file',
             accept: accept(slot),
@@ -582,34 +434,19 @@ function renderSlots() {
             onClick: () => uploadSlot(slot, fileInput, uploadBtn),
           });
           const meta = managed
-            ? `${value.width}×${value.height} · ${value.format} · ${formatBytes(value.bytes)}${pending ? ' · not published yet' : ''}`
-            : `${slot.seedWidth}×${slot.seedHeight} seed · any size or aspect ratio · max ${formatBytes(slot.maxBytes)}`;
+            ? `${value.width}×${value.height} · ${value.format} · ${formatBytes(value.bytes)}`
+            : `${slot.seedWidth}×${slot.seedHeight} built-in · any size or aspect ratio · max ${formatBytes(slot.maxBytes)}`;
           return h('article', { class: 'slot', dataset: { slot: slot.key } }, [
             h('div', { class: 'slot-head' }, [
               h('div', {}, [
                 h('div', { class: 'slot-name', text: slot.label }),
                 h('div', { class: 'slot-key', text: slot.key }),
               ]),
-              h('span', {
-                class: `chip${managed ? ' managed' : ''}${managed && pending ? ' pending' : ''}`,
-                text: managed ? (pending ? 'Not live yet' : 'Live') : 'Seed',
-              }),
+              h('span', { class: `chip${managed ? ' managed' : ''}`, text: managed ? 'Uploaded' : 'Built-in' }),
             ]),
             slotPreview(slot, value),
-            managed && pending
-              ? h('div', {
-                  class: 'slot-pending-note',
-                  text: 'Uploaded — click Publish at the top to make it live.',
-                })
-              : null,
             h('div', { class: 'slot-meta', text: meta }),
-            h('div', { class: 'slot-actions' }, [
-              fileInput,
-              uploadBtn,
-              managed
-                ? h('button', { type: 'button', class: 'danger', text: 'Reset', onClick: () => resetSlot(slot) })
-                : null,
-            ]),
+            h('div', { class: 'slot-actions' }, [fileInput, uploadBtn]),
           ]);
         }),
       ),
@@ -620,80 +457,14 @@ function renderSlots() {
     h('h2', { text: `Media slots (${registry.length})` }),
     h('p', {
       class: 'hint',
-      text: 'Uploads are signed by the server, verified with Cloudinary, and go live when you click Publish at the top. Any image size or aspect ratio is accepted (the site crops it to fit its frame). SVG files are always rejected. Alt text is generated in code and is not editable here.',
+      text: 'Uploading a file replaces the live slot immediately — no publish step. The previous upload is permanently deleted from Cloudinary. Slots are fixed: you cannot add or remove them. Any image size or aspect ratio is accepted (the site crops it to fit its frame). SVG files are always rejected.',
     }),
     blocks,
   ]);
 }
 
-function renderRevisions() {
-  const revisions = state.content.revisions || [];
-  if (!revisions.length) {
-    return h('section', { class: 'panel' }, [
-      h('h2', { text: 'Revisions' }),
-      h('p', { class: 'hint', text: 'No published revisions yet. The first publish creates one.' }),
-    ]);
-  }
-  return h('section', { class: 'panel' }, [
-    h('h2', { text: 'Revisions' }),
-    h('p', {
-      class: 'hint',
-      text: 'The newest 20 published snapshots. Restoring needs a recent sign-in and creates a new version.',
-    }),
-    h(
-      'ul',
-      { class: 'rev-list' },
-      revisions.map((revision) =>
-        h('li', {}, [
-          h('div', { class: 'rev-meta' }, [
-            h('strong', { text: `v${revision.version}` }),
-            ` · ${formatWhen(revision.at)} · ${revision.by || 'unknown'} · ${revision.managedSlots} managed slot(s)`,
-            revision.note ? h('div', { class: 'rev-note', text: revision.note }) : null,
-          ]),
-          h('button', {
-            type: 'button',
-            class: 'secondary',
-            text: 'Restore',
-            onClick: () => rollback(revision.version),
-          }),
-        ]),
-      ),
-    ),
-  ]);
-}
-
-function renderAudit() {
-  const audit = (state.content.audit || []).slice(0, 60);
-  return h('section', { class: 'panel' }, [
-    h('h2', { text: 'Audit log' }),
-    audit.length
-      ? h(
-          'ul',
-          { class: 'audit-list' },
-          audit.map((entry) =>
-            h('li', {}, [
-              h('span', { class: 'when', text: formatWhen(entry.at) }),
-              h('strong', { text: entry.action || 'event' }),
-              h('span', {
-                text: [
-                  entry.by,
-                  entry.slot,
-                  entry.version !== undefined ? `v${entry.version}` : null,
-                  entry.from !== undefined ? `from v${entry.from}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
-              }),
-            ]),
-          ),
-        )
-      : h('p', { class: 'hint', text: 'Nothing recorded yet.' }),
-  ]);
-}
-
 function renderApp() {
-  const { session, content } = state;
-  const dirty = Boolean(content.dirty);
+  const { session } = state;
   const expires = new Date(session.expiresAt);
   const topbar = h('div', { class: 'topbar' }, [
     h('div', {}, [
@@ -706,38 +477,7 @@ function renderApp() {
     h('button', { type: 'button', class: 'secondary', text: 'Sign out', onClick: signOut }),
   ]);
 
-  const toolbar = h('section', { class: 'panel publish-bar' }, [
-    h('div', { class: 'toolbar' }, [
-      h('span', {
-        class: `status ${dirty ? 'dirty' : 'clean'}`,
-        role: 'status',
-        text: dirty
-          ? `Unpublished changes (live: v${content.published.version}) — click Publish to make them live`
-          : `Live v${content.published.version} — everything is published`,
-      }),
-      h('input', {
-        type: 'text',
-        id: 'publishNote',
-        placeholder: 'Publish note (optional)',
-        maxLength: 200,
-        'aria-label': 'Publish note',
-      }),
-      h('button', { type: 'button', text: 'Publish', onClick: publish }),
-      h('button', {
-        type: 'button',
-        class: 'secondary',
-        text: 'Discard changes',
-        onClick: discardChanges,
-        disabled: !dirty,
-      }),
-    ]),
-    h('p', {
-      class: 'hint',
-      text: `Publishing and restoring need a sign-in from the last 10 minutes. Limits: ${content.limits.publishPerHour} publishes/hour, ${content.limits.editPerMinute} edits/minute, ${content.limits.signUploadPerMinute} upload signatures/minute.`,
-    }),
-  ]);
-
-  return [topbar, toolbar, renderProducts(), renderSlots(), renderRevisions(), renderAudit()];
+  return [topbar, renderSlots()];
 }
 
 function render() {

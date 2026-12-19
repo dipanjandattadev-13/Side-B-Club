@@ -6,7 +6,7 @@
      3. Redis configured
      4. session required (unless the route is explicitly public: login/callback)
      5. mutations: Origin match + per-session CSRF header + same-origin fetch
-     6. optional recent-login (10 min) for publish / rollback / delete
+     6. optional recent-login (10 min) for live slot replacement
      7. optional rate limit
      8. JSON body, max 100 KB, application/json only
 

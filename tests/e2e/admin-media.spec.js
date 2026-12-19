@@ -3,10 +3,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { SLOTS, SLOT_MAP, VIDEO_POSTER_SLOT } from '../../src/config/slots.js';
 
-/* Admin draft-preview workflow with a mocked admin API and mocked Cloudinary.
-   No real Redis, Cloudinary or GitHub credentials are involved: these tests
-   exercise the admin UI's own behaviour (draft preview after upload, preview
-   after reopening before publish, video poster preview, failed upload, reset). */
+/* Simplified admin media workflow with a mocked admin API and mocked
+   Cloudinary. No real Redis, Cloudinary or GitHub credentials are involved:
+   these tests prove the admin is only fixed-slot uploads - a verified upload
+   goes live immediately, the replaced file is reported as deleted, and there
+   are no draft, publish, reset, revision or rollback controls. */
 
 const root = resolve(import.meta.dirname, '../..');
 const seedDoc = () => JSON.parse(readFileSync(resolve(root, 'content/content.seed.json'), 'utf8'));
@@ -42,8 +43,7 @@ function previewSrcFor(slot, entry) {
 
 async function mockAdmin(page) {
   const published = seedDoc();
-  const draft = seedDoc();
-  const state = { published, draft, previews: {}, dirty: false, revisions: [], audit: [] };
+  const state = { published, previews: {} };
   const control = { failNextPut: null, uploads: [] };
   const pendingUploads = [];
   let uploadCounter = 0;
@@ -72,11 +72,11 @@ async function mockAdmin(page) {
   await page.route('**/api/admin/content', (route) =>
     route.fulfill({
       json: {
-        ...state,
-        seedVersion: published.version,
+        published: state.published,
+        seedVersion: seedDoc().version,
         registry,
         previews: state.previews,
-        limits: { publishPerHour: 6, editPerMinute: 60, signUploadPerMinute: 10 },
+        limits: { editPerMinute: 60, signUploadPerMinute: 10 },
       },
     }),
   );
@@ -85,7 +85,7 @@ async function mockAdmin(page) {
     const slot = SLOT_MAP[key];
     uploadCounter += 1;
     const publicId = `${slot.folder}/${key.replace(/[^a-z0-9]+/g, '-')}-${String(uploadCounter).padStart(4, '0')}abcd`;
-    const version = 7;
+    const version = 7 + uploadCounter;
     pendingUploads.push({ publicId, version });
     const kindPath = slot.kind === 'video' ? 'video' : 'image';
     await route.fulfill({
@@ -129,6 +129,7 @@ async function mockAdmin(page) {
           json: { error: failure.message, code: failure.code },
         });
       }
+      const replaced = Boolean(state.published.slots[key]?.publicId);
       const entry = {
         publicId: body.publicId,
         version: body.version,
@@ -139,19 +140,20 @@ async function mockAdmin(page) {
         height: slot.kind === 'video' ? 1080 : 1066,
         credit: 'Owner-supplied / AI-generated media (admin-managed)',
       };
-      state.draft.slots[key] = entry;
-      state.dirty = true;
+      // Live immediately: the published document is updated by the upload.
+      state.published = {
+        ...state.published,
+        version: state.published.version + 1,
+        slots: { ...state.published.slots, [key]: entry },
+      };
       state.previews[key] = { slot: key, kind: slot.kind, src: previewSrcFor(slot, entry) };
       return route.fulfill({
-        json: { draft: state.draft, dirty: state.dirty, slot: entry, preview: state.previews[key] },
-      });
-    }
-    if (request.method() === 'DELETE') {
-      state.draft.slots[key] = structuredClone(state.published.slots[key]);
-      delete state.previews[key];
-      state.dirty = JSON.stringify(state.draft) !== JSON.stringify(state.published);
-      return route.fulfill({
-        json: { draft: state.draft, dirty: state.dirty, slot: state.draft.slots[key], preview: null },
+        json: {
+          content: state.published,
+          slot: entry,
+          preview: state.previews[key],
+          deleted: replaced ? 1 : 0,
+        },
       });
     }
     return route.fulfill({ status: 405, json: { error: 'Method not allowed' } });
@@ -165,68 +167,71 @@ async function uploadFile(page, card, { name, mimeType, buffer }) {
   await card.getByRole('button', { name: 'Upload', exact: true }).click();
 }
 
-test.describe('admin draft previews (mocked API + Cloudinary)', () => {
-  test('shows a verified draft image preview immediately after upload and after reopening', async ({ page }) => {
+test.describe('admin media uploads (mocked API + Cloudinary)', () => {
+  test('upload goes live immediately, replaces the old file and offers no draft/reset/rollback controls', async ({
+    page,
+  }) => {
     const pageErrors = [];
     page.on('pageerror', (error) => pageErrors.push(error.message || String(error)));
     const { state } = await mockAdmin(page);
     await page.goto('/admin/');
 
+    // Simplified CMS: fixed slots only - no products table, publish bar,
+    // reset buttons, revisions list or audit log.
+    await expect(page.locator('h2')).toHaveText(['Media slots (31)']);
+    await expect(page.getByRole('button', { name: /Publish|Discard|Reset|Restore/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Upload', exact: true })).toHaveCount(31);
+    await expect(page.locator('#productRows, .publish-bar, .rev-list, .audit-list')).toHaveCount(0);
+
     const card = page.locator('article.slot[data-slot="duo.left.photo"]');
-    await expect(card.locator('.chip')).toHaveText('Seed');
+    await expect(card.locator('.chip')).toHaveText('Built-in');
     await expect(card.locator('img.slot-preview')).toHaveAttribute('src', /^\/media\/photos\//);
 
     await uploadFile(page, card, { name: 'replace.webp', mimeType: 'image/webp', buffer: Buffer.from('webp-bytes') });
-    await expect(page.locator('.toast')).toContainText('Upload saved. Click Publish at the top to make it live.');
+    await expect(page.locator('.toast')).toContainText('Uploaded — live now.');
 
     const previewPattern =
-      /^https:\/\/res\.cloudinary\.com\/demo-cloud\/image\/upload\/c_limit,w_640,q_auto,f_webp,fl_strip_profile\/v7\/side-b-club\/slots\/duo-left-photo-/;
+      /^https:\/\/res\.cloudinary\.com\/demo-cloud\/image\/upload\/c_limit,w_640,q_auto,f_webp,fl_strip_profile\/v\d+\/side-b-club\/slots\/duo-left-photo-/;
+    await expect(card.locator('.chip')).toHaveText('Uploaded');
     await expect(card.locator('img.slot-preview')).toHaveAttribute('src', previewPattern);
-    await expect(card.locator('.chip')).toHaveText('Not live yet');
-    await expect(card.locator('.slot-pending-note')).toHaveText('Uploaded — click Publish at the top to make it live.');
-    await expect(card.locator('.slot-meta')).toContainText('not published yet');
     await expect
       .poll(() => card.locator('img.slot-preview').evaluate((img) => img.complete && img.naturalWidth > 0))
       .toBe(true);
-    await expect(page.locator('.status')).toContainText('Unpublished changes');
-    // One centralised Publish button only, at the top; no per-slot publish buttons.
-    await expect(page.getByRole('button', { name: 'Publish', exact: true })).toHaveCount(1);
-    await expect(page.locator('.slot button', { hasText: /publish/i })).toHaveCount(0);
+    // The change is already in the live published document - no publish step.
+    expect(state.published.version).toBe(seedDoc().version + 1);
+    expect(state.published.slots['duo.left.photo'].publicId).toMatch(/^side-b-club\/slots\/duo-left-photo-/);
+    const firstSrc = await card.locator('img.slot-preview').getAttribute('src');
 
-    // Only the chosen slot's draft changed; published content is still the seed.
-    expect(state.dirty).toBe(true);
-    expect(state.draft.slots['duo.left.photo'].publicId).toMatch(/^side-b-club\/slots\/duo-left-photo-/);
-    expect(state.published.slots['duo.left.photo'].publicId).toBeNull();
-    expect(state.draft.slots['hero.poster.desktop']).toEqual(state.published.slots['hero.poster.desktop']);
-
-    // Reopening the admin before publishing restores the draft preview from the server.
+    // Reopening shows the live upload straight from the server.
     await page.reload();
     const reopened = page.locator('article.slot[data-slot="duo.left.photo"]');
-    await expect(reopened.locator('img.slot-preview')).toHaveAttribute('src', previewPattern);
-    await expect(reopened.locator('.chip')).toHaveText('Not live yet');
-    await expect(reopened.locator('.slot-pending-note')).toContainText('click Publish at the top');
-    await expect(reopened.locator('.slot-meta')).toContainText('not published yet');
+    await expect(reopened.locator('.chip')).toHaveText('Uploaded');
+    await expect(reopened.locator('img.slot-preview')).toHaveAttribute('src', firstSrc);
 
-    // Reset returns the card to its seed preview and clears the draft change.
-    page.once('dialog', (dialog) => dialog.accept());
-    await reopened.getByRole('button', { name: 'Reset', exact: true }).click();
-    await expect(reopened.locator('.chip')).toHaveText('Seed');
-    await expect(reopened.locator('img.slot-preview')).toHaveAttribute('src', /^\/media\/photos\//);
-    await expect(reopened.locator('.slot-pending-note')).toHaveCount(0);
-    await expect(page.locator('.status')).toContainText('everything is published');
-    expect(state.dirty).toBe(false);
-    expect(state.previews).toEqual({});
+    // Uploading over it replaces the live file and the old one is deleted.
+    await uploadFile(page, reopened, {
+      name: 'replace-again.webp',
+      mimeType: 'image/webp',
+      buffer: Buffer.from('webp-bytes-2'),
+    });
+    await expect(page.locator('.toast')).toContainText(
+      'Replaced — live now. The old file was deleted from Cloudinary.',
+    );
+    const secondSrc = await reopened.locator('img.slot-preview').getAttribute('src');
+    expect(secondSrc).not.toBe(firstSrc);
+    expect(state.published.version).toBe(seedDoc().version + 2);
     expect(pageErrors).toEqual([]);
   });
 
-  test('shows a local preview of the chosen file before upload, then the verified preview', async ({ page }) => {
+  test('shows a local preview of the chosen file before upload, then the verified live preview', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (error) => pageErrors.push(error.message || String(error)));
     const { state } = await mockAdmin(page);
     await page.goto('/admin/');
 
     const card = page.locator('article.slot[data-slot="duo.left.photo"]');
-    await expect(card.locator('.chip')).toHaveText('Seed');
+    await expect(card.locator('.chip')).toHaveText('Built-in');
 
     // Choosing a file previews it straight away using a local blob: URL.
     await card
@@ -239,59 +244,56 @@ test.describe('admin draft previews (mocked API + Cloudinary)', () => {
     await expect
       .poll(() => card.locator('img.slot-preview').evaluate((img) => img.complete && img.naturalWidth > 0))
       .toBe(true);
-    // Still only a local visual: nothing is in the draft and the chip stays Seed.
-    await expect(card.locator('.chip')).toHaveText('Seed');
-    expect(state.draft.slots['duo.left.photo'].publicId).toBeNull();
-    expect(state.previews).toEqual({});
+    // Still only a local visual: the live slot is untouched.
+    await expect(card.locator('.chip')).toHaveText('Built-in');
+    expect(state.published.slots['duo.left.photo'].publicId).toBeNull();
 
-    // Upload replaces the local preview with the server-verified one.
+    // Upload replaces the local preview with the verified live one.
     await card.getByRole('button', { name: 'Upload', exact: true }).click();
-    await expect(page.locator('.toast')).toContainText('Upload saved. Click Publish at the top to make it live.');
+    await expect(page.locator('.toast')).toContainText('Uploaded — live now.');
     await expect(card.locator('img.slot-preview')).toHaveAttribute(
       'src',
       /^https:\/\/res\.cloudinary\.com\/demo-cloud\/image\/upload\//,
     );
     await expect(card.locator('img.slot-preview')).not.toHaveClass(/slot-preview--local/);
     await expect(card.locator('.slot-local-note')).toHaveCount(0);
-    await expect(card.locator('.chip')).toHaveText('Not live yet');
+    await expect(card.locator('.chip')).toHaveText('Uploaded');
     expect(pageErrors).toEqual([]);
   });
 
-  test('shows a poster preview for a verified draft video upload', async ({ page }) => {
+  test('shows a poster preview for a verified video upload and keeps it after reopening', async ({ page }) => {
     const { state } = await mockAdmin(page);
     await page.goto('/admin/');
 
     const card = page.locator('article.slot[data-slot="hero.video.desktop"]');
-    await expect(card.locator('.chip')).toHaveText('Seed');
+    await expect(card.locator('.chip')).toHaveText('Built-in');
     await uploadFile(page, card, { name: 'clip.mp4', mimeType: 'video/mp4', buffer: Buffer.from('mp4-bytes') });
 
     const posterPattern =
-      /^https:\/\/res\.cloudinary\.com\/demo-cloud\/video\/upload\/c_limit,w_640,q_auto,f_webp,so_0\/v7\/side-b-club\/slots\/hero-video-desktop-[a-z0-9]+\.webp$/;
+      /^https:\/\/res\.cloudinary\.com\/demo-cloud\/video\/upload\/c_limit,w_640,q_auto,f_webp,so_0\/v\d+\/side-b-club\/slots\/hero-video-desktop-[a-z0-9]+\.webp$/;
+    await expect(card.locator('.chip')).toHaveText('Uploaded');
     await expect(card.locator('img.slot-preview')).toHaveAttribute('src', posterPattern);
-    await expect(card.locator('.chip')).toHaveText('Not live yet');
-    await expect(card.locator('.slot-pending-note')).toBeVisible();
-    await expect(card.locator('.slot-meta')).toContainText('not published yet');
     await expect
       .poll(() => card.locator('img.slot-preview').evaluate((img) => img.complete && img.naturalWidth > 0))
       .toBe(true);
-    expect(state.draft.slots['hero.video.desktop'].resourceType).toBe('video');
-    expect(state.published.slots['hero.video.desktop'].publicId).toBeNull();
+    expect(state.published.slots['hero.video.desktop'].resourceType).toBe('video');
+    expect(state.published.slots['hero.video.desktop'].publicId).toMatch(/^side-b-club\/slots\/hero-video-desktop-/);
 
     await page.reload();
     const reopened = page.locator('article.slot[data-slot="hero.video.desktop"]');
     await expect(reopened.locator('img.slot-preview')).toHaveAttribute('src', posterPattern);
-    await expect(reopened.locator('.chip')).toHaveText('Not live yet');
+    await expect(reopened.locator('.chip')).toHaveText('Uploaded');
   });
 
-  test('a failed upload keeps the previous preview and does not mutate the draft', async ({ page }) => {
+  test('a failed upload keeps the live preview and does not change the published slot', async ({ page }) => {
     const { state, control } = await mockAdmin(page);
     await page.goto('/admin/');
 
     const card = page.locator('article.slot[data-slot="duo.left.photo"]');
     const seedPreview = await card.locator('img.slot-preview').getAttribute('src');
-    const seedDraft = JSON.stringify(state.draft.slots['duo.left.photo']);
+    const seedSlot = JSON.stringify(state.published.slots['duo.left.photo']);
 
-    // First attempt fails server-side verification while the draft is still seed.
+    // First attempt fails server-side verification while the slot is built-in.
     control.failNextPut = {
       status: 413,
       message: 'File is too large for this slot (limit 10 MB)',
@@ -299,22 +301,20 @@ test.describe('admin draft previews (mocked API + Cloudinary)', () => {
     };
     await uploadFile(page, card, { name: 'bad.webp', mimeType: 'image/webp', buffer: Buffer.from('bad-bytes') });
     await expect(page.locator('.toast.error')).toContainText('File is too large');
-    // The local pre-upload visual and the pending note are rolled back.
     await expect(card.locator('img.slot-preview')).toHaveAttribute('src', seedPreview);
     await expect(card.locator('.slot-local-note')).toHaveCount(0);
-    await expect(card.locator('.chip')).toHaveText('Seed');
-    await expect(card.locator('.slot-pending-note')).toHaveCount(0);
-    expect(JSON.stringify(state.draft.slots['duo.left.photo'])).toBe(seedDraft);
-    expect(state.dirty).toBe(false);
+    await expect(card.locator('.chip')).toHaveText('Built-in');
+    expect(JSON.stringify(state.published.slots['duo.left.photo'])).toBe(seedSlot);
+    expect(state.published.version).toBe(seedDoc().version);
 
-    // A verified upload succeeds and becomes the draft preview.
+    // A verified upload succeeds and is live immediately.
     await uploadFile(page, card, { name: 'good.webp', mimeType: 'image/webp', buffer: Buffer.from('good-bytes') });
-    await expect(card.locator('.chip')).toHaveText('Not live yet');
-    const draftPreview = await card.locator('img.slot-preview').getAttribute('src');
-    expect(draftPreview).toMatch(/^https:\/\/res\.cloudinary\.com\//);
-    const draftAfterSuccess = JSON.stringify(state.draft.slots['duo.left.photo']);
+    await expect(card.locator('.chip')).toHaveText('Uploaded');
+    const livePreview = await card.locator('img.slot-preview').getAttribute('src');
+    expect(livePreview).toMatch(/^https:\/\/res\.cloudinary\.com\//);
+    const liveSlot = JSON.stringify(state.published.slots['duo.left.photo']);
 
-    // A later replacement that fails verification keeps the earlier draft preview and value.
+    // A later replacement that fails verification keeps the earlier live file.
     control.failNextPut = {
       status: 502,
       message: 'Could not verify the upload with Cloudinary',
@@ -322,11 +322,9 @@ test.describe('admin draft previews (mocked API + Cloudinary)', () => {
     };
     await uploadFile(page, card, { name: 'worse.webp', mimeType: 'image/webp', buffer: Buffer.from('worse-bytes') });
     await expect(page.locator('.toast.error')).toContainText('Could not verify the upload with Cloudinary');
-    await expect(card.locator('img.slot-preview')).toHaveAttribute('src', draftPreview);
+    await expect(card.locator('img.slot-preview')).toHaveAttribute('src', livePreview);
     await expect(card.locator('.slot-local-note')).toHaveCount(0);
-    await expect(card.locator('.chip')).toHaveText('Not live yet');
-    await expect(card.locator('.slot-pending-note')).toBeVisible();
-    expect(JSON.stringify(state.draft.slots['duo.left.photo'])).toBe(draftAfterSuccess);
-    expect(state.previews['duo.left.photo'].src).toBe(draftPreview);
+    await expect(card.locator('.chip')).toHaveText('Uploaded');
+    expect(JSON.stringify(state.published.slots['duo.left.photo'])).toBe(liveSlot);
   });
 });

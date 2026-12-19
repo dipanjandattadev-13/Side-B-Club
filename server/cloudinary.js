@@ -92,9 +92,64 @@ export async function fetchAsset({ cloud, publicId, resourceType, fetchImpl = fe
   };
 }
 
+/**
+ * Permanently delete one uploaded asset from Cloudinary (all its derived
+ * renditions too, and purge cached CDN copies with invalidate=true).
+ * Idempotent: an asset that is already gone counts as deleted, so retries are
+ * safe. Throws only when Cloudinary rejects the request or is unreachable.
+ * @param {{ cloud: ReturnType<typeof cloudinaryFromEnv>, publicId: string, resourceType?: 'image'|'video', fetchImpl?: typeof fetch }} input
+ */
+export async function destroyAsset({ cloud, publicId, resourceType = 'image', fetchImpl = fetch }) {
+  if (!cloud?.configured) throw new Error('Cloudinary is not configured');
+  if (!publicId) return { result: 'not found' };
+  const auth = Buffer.from(`${cloud.apiKey}:${cloud.apiSecret}`).toString('base64');
+  const type = resourceType === 'video' ? 'video' : 'image';
+  const params = new URLSearchParams({ public_id: publicId, invalidate: 'true' });
+  const url = `${API_BASE}/${cloud.cloudName}/resources/${type}/upload?${params.toString()}`;
+  const response = await fetchImpl(url, { method: 'DELETE', headers: { Authorization: `Basic ${auth}` } });
+  const payload = await response.json().catch(() => null);
+  if (response.status === 404 || payload?.result === 'not found') return { result: 'not found' };
+  if (!response.ok) throw new Error(`Cloudinary destroy failed with HTTP ${response.status}`);
+  if (payload?.result && payload.result !== 'ok') throw new Error(`Cloudinary destroy failed: ${payload.result}`);
+  return { result: payload?.result || 'ok' };
+}
+
+/**
+ * List every asset stored under one folder prefix (image or video), paging
+ * through Cloudinary's Admin API. Used to find leftover uploads that no
+ * document references any more. Throws when Cloudinary rejects the request.
+ * @param {{ cloud: ReturnType<typeof cloudinaryFromEnv>, resourceType?: 'image'|'video', prefix: string, fetchImpl?: typeof fetch }} input
+ * @returns {Promise<Array<{ publicId: string, createdAt: string }>>}
+ */
+export async function listAssets({ cloud, resourceType = 'image', prefix, fetchImpl = fetch }) {
+  if (!cloud?.configured) throw new Error('Cloudinary is not configured');
+  const auth = Buffer.from(`${cloud.apiKey}:${cloud.apiSecret}`).toString('base64');
+  const type = resourceType === 'video' ? 'video' : 'image';
+  const assets = [];
+  let cursor = '';
+  for (let page = 0; page < 20; page += 1) {
+    const params = new URLSearchParams({ prefix, max_results: '500' });
+    if (cursor) params.set('next_cursor', cursor);
+    const url = `${API_BASE}/${cloud.cloudName}/resources/${type}/upload?${params.toString()}`;
+    const response = await fetchImpl(url, { headers: { Authorization: `Basic ${auth}` } });
+    if (!response.ok) throw new Error(`Cloudinary list failed with HTTP ${response.status}`);
+    const payload = await response.json().catch(() => null);
+    if (!payload || !Array.isArray(payload.resources)) throw new Error('Cloudinary returned an unexpected payload');
+    for (const asset of payload.resources) {
+      if (asset && typeof asset.public_id === 'string') {
+        assets.push({ publicId: asset.public_id, createdAt: String(asset.created_at || '') });
+      }
+    }
+    cursor = typeof payload.next_cursor === 'string' ? payload.next_cursor : '';
+    if (!cursor) break;
+  }
+  return assets;
+}
+
 /* Delivery URLs use the public CDN host (res.cloudinary.com); the Admin API
-   host (api.cloudinary.com) is only used for signed uploads and verification.
-   The build sync downloads these renditions server-side. */
+   host (api.cloudinary.com) is only used for signed uploads, verification and
+   deleting replaced uploads. The build sync downloads these renditions
+   server-side. */
 const DELIVERY_BASE = 'https://res.cloudinary.com';
 
 /** Delivery URL for one image rendition (the build downloads these). */

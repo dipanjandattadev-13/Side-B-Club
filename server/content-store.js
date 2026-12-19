@@ -242,6 +242,30 @@ export async function restoreRevision(redis, revisionVersion, { by, now = Date.n
   return checked.data;
 }
 
+/**
+ * Attach a verified upload straight to the published document. The site reads
+ * /api/public at runtime, so this makes the new asset live immediately.
+ * @param {{ getJson: Function, setJson: Function }} redis
+ * @param {string} key slot key
+ * @param {object} entry verified managed slot entry
+ * @param {{ now?: number }} [meta]
+ */
+export async function setSlotPublished(redis, key, entry, { now = Date.now() } = {}) {
+  const slot = SLOT_MAP[key];
+  if (!slot) throw new Error(`Unknown slot: ${key}`);
+  const published = await getPublished(redis);
+  const next = normaliseContent({
+    ...published,
+    version: published.version + 1,
+    updatedAt: new Date(now).toISOString(),
+    slots: { ...published.slots, [key]: entry },
+  });
+  const checked = validateContent(next);
+  if (!checked.ok) throw new Error(`Refusing to publish invalid content: ${checked.errors.join('; ')}`);
+  await redis.setJson(PUBLISHED_KEY, checked.data);
+  return checked.data;
+}
+
 /** Reset one slot in the draft back to its committed seed asset. */
 export async function resetSlotInDraft(redis, key) {
   const slot = SLOT_MAP[key];

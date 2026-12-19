@@ -1,31 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import sessionRoute from '../../api/admin/session.js';
 import contentRoute from '../../api/admin/content.js';
-// Products (PUT) and discard (POST) share one Vercel Function (/api/admin/draft).
-import draftRoute from '../../api/admin/draft.js';
 import signUploadRoute from '../../api/admin/sign-upload.js';
 import slotRoute from '../../api/admin/slots/[key].js';
-import publishRoute from '../../api/admin/publish.js';
-import rollbackRoute from '../../api/admin/rollback.js';
-import revisionsRoute from '../../api/admin/revisions.js';
-import auditRoute from '../../api/admin/audit.js';
 import loginRoute from '../../api/admin/login.js';
 import callbackRoute from '../../api/admin/callback.js';
-import {
-  PUBLISHED_KEY,
-  DRAFT_KEY,
-  getDraft,
-  getPublished,
-  publishDraft,
-  setProductsInDraft,
-} from '../../server/content-store.js';
+import { PUBLISHED_KEY, getPublished, seedContent, setSlotPublished } from '../../server/content-store.js';
+import { MEDIA_PENDING_KEY, managedEntries } from '../../server/media-cleanup.js';
 import { SLOTS, SLOT_MAP } from '../../src/config/slots.js';
 import { PREVIEW_WIDTH } from '../../server/cloudinary.js';
 import seed from '../../content/content.seed.json' with { type: 'json' };
 import {
   baseEnv,
   cookieFor,
-  cloudAssetFetch,
   createFakeRedis,
   createReq,
   fakeCloud,
@@ -36,13 +23,11 @@ import {
   SESSION_ID,
 } from './helpers.js';
 
-const productsRoute = draftRoute;
-const discardRoute = draftRoute;
-
 const NOW = Date.now();
 const SLOT_KEY = 'duo.left.photo';
 const SLOT = SLOT_MAP[SLOT_KEY];
 const PUBLIC_ID = `${SLOT.folder}/duo-left-photo-abcd1234`;
+const PUBLIC_ID_2 = `${SLOT.folder}/duo-left-photo-efgh5678`;
 
 function cloudAsset(overrides = {}) {
   return {
@@ -59,38 +44,66 @@ function cloudAsset(overrides = {}) {
   };
 }
 
-async function setup({ recentLogin = true, env = {}, sessionOverrides = {} } = {}) {
+async function setup({ env = {}, sessionOverrides = {} } = {}) {
   const redis = createFakeRedis();
-  const session = await seedSession(redis, {
-    now: NOW,
-    loginAt: recentLogin ? NOW - 60_000 : NOW - 15 * 60 * 1000,
-    ...sessionOverrides,
-  });
-  const deps = {
-    env: baseEnv(env),
-    redis,
-    now: NOW,
-    cloud: fakeCloud(),
+  await seedSession(redis, { now: NOW, loginAt: NOW - 60_000, ...sessionOverrides });
+  const deps = { env: baseEnv(env), redis, now: NOW, cloud: fakeCloud() };
+  return { redis, deps };
+}
+
+/**
+ * Fake Cloudinary Admin API. Handles:
+ *   GET  /resources/<type>/upload/<id>      -> asset (verification)
+ *   GET  /resources/<type>/upload?prefix=…  -> listed folder assets (sweep)
+ *   DELETE /resources/<type>/upload?id=…    -> destroys (invalidate=true)
+ */
+function cloudinaryFetch({ asset = cloudAsset(), listed = {}, failDelete = false } = {}) {
+  const calls = [];
+  const fn = async (url, init = {}) => {
+    const method = String(init.method || 'GET').toUpperCase();
+    const text = String(url);
+    calls.push({ url: text, method, headers: init.headers });
+    if (method === 'GET' && text.includes('prefix=')) {
+      const type = text.includes('/resources/video/') ? 'video' : 'image';
+      return { ok: true, status: 200, json: async () => ({ resources: listed[type] || [] }) };
+    }
+    if (method === 'GET') {
+      if (asset === 'fail') return { ok: false, status: 500, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => asset };
+    }
+    if (method === 'DELETE') {
+      if (failDelete === true) return { ok: false, status: 500, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => ({ result: 'ok' }) };
+    }
+    return { ok: false, status: 500, json: async () => ({}) };
   };
-  return { redis, session, deps };
+  fn.calls = calls;
+  fn.deletes = () => calls.filter((call) => call.method === 'DELETE').map((call) => call.url);
+  return fn;
 }
 
 function putSlot({
   key = SLOT_KEY,
   body = { publicId: PUBLIC_ID, version: 5, credit: 'Own photo' },
   asset = cloudAsset(),
+  listed = {},
+  failDelete = false,
   headers,
 } = {}) {
-  const fetchImpl = cloudAssetFetch(asset);
+  const fetchImpl = cloudinaryFetch({ asset, listed, failDelete });
   return {
     fetchImpl,
-    req: createReq({
-      method: 'PUT',
-      query: { key },
-      headers: mutationHeaders(headers),
-      body,
-    }),
+    req: createReq({ method: 'PUT', query: { key }, headers: mutationHeaders(headers), body }),
   };
+}
+
+/** Run PUT /api/admin/slots/:key with full admin deps. */
+function upload(deps, options = {}) {
+  const put = putSlot(options);
+  return invoke(slotRoute, put.req, { ...deps, fetchImpl: put.fetchImpl }).then((out) => ({
+    ...out,
+    fetchImpl: put.fetchImpl,
+  }));
 }
 
 describe('session and content endpoints', () => {
@@ -115,138 +128,31 @@ describe('session and content endpoints', () => {
     expect(body.code).toBe('unauthenticated');
   });
 
-  it('GET /api/admin/content returns published, draft, registry and limits', async () => {
+  it('GET /api/admin/content returns the live published document, fixed registry and limits', async () => {
     const { deps } = await setup();
     const { status, body } = await invoke(contentRoute, createReq({ headers: { cookie: cookieFor() } }), deps);
     expect(status).toBe(200);
     expect(body.published.version).toBe(seed.version);
-    expect(body.draft).toEqual(body.published);
-    expect(body.dirty).toBe(false);
-    expect(body.revisions).toEqual([]);
-    expect(body.audit).toEqual([]);
+    expect(body.seedVersion).toBe(seed.version);
     expect(body.registry).toHaveLength(SLOTS.length);
     expect(body.registry[0].key).toBe('hero.poster.desktop');
-    expect(body.registry[0]).not.toHaveProperty('seedPath', undefined);
     expect(body.registry.find((slot) => slot.key === 'hero.video.desktop').posterSlot).toBe('hero.poster.desktop');
     expect(body.registry.find((slot) => slot.key === 'duo.left.photo').posterSlot).toBeNull();
     expect(body.previews).toEqual({});
-    expect(body.limits).toEqual({ publishPerHour: 6, editPerMinute: 60, signUploadPerMinute: 10 });
-    expect(body.seedVersion).toBe(seed.version);
+    expect(body.limits).toEqual({ editPerMinute: 60, signUploadPerMinute: 10 });
+    // The old draft/revision workflow is gone from the payload.
+    expect(body).not.toHaveProperty('draft');
+    expect(body).not.toHaveProperty('revisions');
+    expect(body).not.toHaveProperty('audit');
   });
 
-  it('GET /api/admin/revisions and /audit return the stored lists', async () => {
-    const { deps, redis } = await setup();
-    await publishDraft(redis, { by: 'datta', note: 'first', now: NOW - 5000 });
-    const headers = { cookie: cookieFor() };
-    const revisions = await invoke(revisionsRoute, createReq({ headers }), deps);
-    expect(revisions.status).toBe(200);
-    expect(revisions.body.revisions).toHaveLength(1);
-    expect(revisions.body.revisions[0].content).toBeTruthy();
-    const audit = await invoke(auditRoute, createReq({ headers }), deps);
-    expect(audit.body.audit[0].action).toBe('publish');
-  });
-});
-
-describe('PUT /api/admin/draft (products)', () => {
-  const validProducts = () => seed.products.map((product) => ({ ...product, name: `${product.name}` }));
-
-  it('updates names and prices in the draft only', async () => {
-    const { deps, redis } = await setup();
-    const products = validProducts();
-    products[0].name = 'Fresh Graphic Tee';
-    products[0].price = 24.5;
-    const { status, body } = await invoke(
-      productsRoute,
-      createReq({ method: 'PUT', headers: mutationHeaders(), body: { products } }),
-      deps,
-    );
-    expect(status).toBe(200);
-    expect(body.dirty).toBe(true);
-    expect(body.draft.products[0]).toEqual({ id: 'graphic-tee', name: 'Fresh Graphic Tee', price: 24.5 });
-    expect(redis.store.has(PUBLISHED_KEY)).toBe(false);
-    expect(JSON.parse(redis.store.get(DRAFT_KEY)).products[0].name).toBe('Fresh Graphic Tee');
-  });
-
-  it('rejects wrong ids, wrong order, markup and malformed prices', async () => {
+  it('GET /api/admin/content exposes previews for uploaded slots', async () => {
     const { deps } = await setup();
-    const headers = mutationHeaders();
-
-    const wrongOrder = validProducts().reverse();
-    const wrongOrderRes = await invoke(
-      productsRoute,
-      createReq({ method: 'PUT', headers, body: { products: wrongOrder } }),
-      deps,
-    );
-    expect(wrongOrderRes.status).toBe(400);
-    expect(wrongOrderRes.body.code).toBe('invalid_products');
-
-    const markedUp = validProducts();
-    markedUp[1].name = '<script>alert(1)</script>';
-    const markedUpRes = await invoke(
-      productsRoute,
-      createReq({ method: 'PUT', headers, body: { products: markedUp } }),
-      deps,
-    );
-    expect(markedUpRes.status).toBe(400);
-
-    const control = validProducts();
-    control[1].name = 'OG\u0007Runner';
-    expect(
-      (await invoke(productsRoute, createReq({ method: 'PUT', headers, body: { products: control } }), deps)).status,
-    ).toBe(400);
-
-    const badPrice = validProducts();
-    badPrice[0].price = 1.234;
-    expect(
-      (await invoke(productsRoute, createReq({ method: 'PUT', headers, body: { products: badPrice } }), deps)).status,
-    ).toBe(400);
-
-    const extraProduct = [...validProducts(), { ...validProducts()[0], id: 'extra-item' }];
-    expect(
-      (await invoke(productsRoute, createReq({ method: 'PUT', headers, body: { products: extraProduct } }), deps))
-        .status,
-    ).toBe(400);
-  });
-
-  it('requires authentication and CSRF', async () => {
-    const { deps } = await setup();
-    const body = { products: validProducts() };
-    expect(
-      (
-        await invoke(
-          productsRoute,
-          createReq({ method: 'PUT', headers: { 'content-type': 'application/json' }, body }),
-          deps,
-        )
-      ).status,
-    ).toBe(401);
-    expect(
-      (
-        await invoke(
-          productsRoute,
-          createReq({ method: 'PUT', headers: mutationHeaders({ 'x-sbc-csrf': 'wrong' }), body }),
-          deps,
-        )
-      ).status,
-    ).toBe(403);
-  });
-});
-
-describe('POST /api/admin/draft (discard)', () => {
-  it('resets the draft to the published document', async () => {
-    const { deps, redis } = await setup();
-    await setProductsInDraft(
-      redis,
-      seed.products.map((product) => ({ ...product, price: product.price + 5 })),
-    );
-    const { status, body } = await invoke(
-      discardRoute,
-      createReq({ method: 'POST', headers: mutationHeaders(), body: {} }),
-      deps,
-    );
-    expect(status).toBe(200);
-    expect(body.dirty).toBe(false);
-    expect(body.draft.products[0].price).toBe(22);
+    const saved = await upload(deps);
+    expect(saved.status).toBe(200);
+    const content = await invoke(contentRoute, createReq({ headers: { cookie: cookieFor() } }), deps);
+    expect(content.body.previews[SLOT_KEY]).toEqual(saved.body.preview);
+    expect(content.body.published.slots[SLOT_KEY].publicId).toBe(PUBLIC_ID);
   });
 });
 
@@ -255,11 +161,7 @@ describe('POST /api/admin/sign-upload', () => {
     const { deps, redis } = await setup();
     const { status, body } = await invoke(
       signUploadRoute,
-      createReq({
-        method: 'POST',
-        headers: mutationHeaders(),
-        body: { slot: SLOT_KEY, mime: 'image/webp' },
-      }),
+      createReq({ method: 'POST', headers: mutationHeaders(), body: { slot: SLOT_KEY, mime: 'image/webp' } }),
       { ...deps, random: (size) => Buffer.alloc(size, 0xab) },
     );
     expect(status).toBe(200);
@@ -311,13 +213,11 @@ describe('POST /api/admin/sign-upload', () => {
   });
 });
 
-describe('PUT / DELETE /api/admin/slots/:key', () => {
-  it('attaches a verified upload to the draft and records an audit entry', async () => {
+describe('PUT /api/admin/slots/:key (live immediately + old file deleted)', () => {
+  it('attaches a verified upload straight to the published document and records an audit entry', async () => {
     const { deps, redis } = await setup();
-    const { fetchImpl, req } = putSlot();
-    const { status, body } = await invoke(slotRoute, req, { ...deps, fetchImpl });
+    const { status, body, fetchImpl } = await upload(deps);
     expect(status).toBe(200);
-    expect(body.dirty).toBe(true);
     expect(body.slot).toEqual({
       publicId: PUBLIC_ID,
       version: 5,
@@ -328,36 +228,97 @@ describe('PUT / DELETE /api/admin/slots/:key', () => {
       height: 1066,
       credit: 'Own photo',
     });
-    expect(body.draft.slots[SLOT_KEY]).toEqual(body.slot);
     expect(body.preview).toEqual({
       slot: SLOT_KEY,
       kind: 'image',
       src: `https://res.cloudinary.com/demo-cloud/image/upload/c_limit,w_${PREVIEW_WIDTH},q_auto,f_webp,fl_strip_profile/v5/${PUBLIC_ID}.webp`,
     });
+    expect(body.deleted).toBe(0);
+    // Live immediately: the published document is bumped and already holds the upload.
+    expect(body.content.version).toBe(seed.version + 1);
+    const stored = JSON.parse(redis.store.get(PUBLISHED_KEY));
+    expect(stored.version).toBe(seed.version + 1);
+    expect(stored.slots[SLOT_KEY]).toEqual(body.slot);
+    expect((await getPublished(redis)).slots[SLOT_KEY].publicId).toBe(PUBLIC_ID);
+    // No draft exists any more.
+    expect(redis.store.has('sbc:draft')).toBe(false);
+    expect(redis.store.has('sbc:revisions')).toBe(false);
     expect(JSON.stringify(body)).not.toContain('test-secret');
     expect(JSON.stringify(body)).not.toContain('test-key');
-    // Published content stays on the old asset until a publish + rebuild.
-    expect(redis.store.has(PUBLISHED_KEY)).toBe(false);
-    expect((await getPublished(redis)).slots[SLOT_KEY].publicId).toBeNull();
-    expect(fetchImpl.calls).toHaveLength(1);
+    // Verification ran first, then the orphan sweep listed the folder; nothing to delete.
     expect(fetchImpl.calls[0].url).toContain('https://api.cloudinary.com/v1_1/demo-cloud/resources/image/upload/');
+    expect(fetchImpl.calls.some((call) => call.url.includes('prefix='))).toBe(true);
+    expect(fetchImpl.deletes()).toEqual([]);
     const audit = JSON.parse(redis.store.get('sbc:audit'));
     expect(audit[0]).toMatchObject({ action: 'slot.update', by: 'datta', slot: SLOT_KEY, format: 'webp' });
   });
 
-  it('exposes the verified draft preview on GET content before publish, leaving published content untouched', async () => {
-    const { deps } = await setup();
-    const put = putSlot();
-    const saved = await invoke(slotRoute, put.req, { ...deps, fetchImpl: put.fetchImpl });
-    expect(saved.status).toBe(200);
+  it('replacing an uploaded slot permanently deletes the previous Cloudinary file', async () => {
+    const { deps, redis } = await setup();
+    const first = await upload(deps);
+    expect(first.status).toBe(200);
 
-    const content = await invoke(contentRoute, createReq({ headers: { cookie: cookieFor() } }), deps);
-    expect(content.status).toBe(200);
-    expect(content.body.dirty).toBe(true);
-    expect(content.body.previews[SLOT_KEY]).toEqual(saved.body.preview);
-    expect(content.body.draft.slots[SLOT_KEY].publicId).toBe(PUBLIC_ID);
-    expect(content.body.published.slots[SLOT_KEY].publicId).toBeNull();
-    expect(content.body.published.slots[SLOT_KEY]).toEqual(seed.slots[SLOT_KEY]);
+    const second = await upload(deps, {
+      body: { publicId: PUBLIC_ID_2, version: 6 },
+      asset: cloudAsset({ public_id: PUBLIC_ID_2, version: 6 }),
+    });
+    expect(second.status).toBe(200);
+    expect(second.body.slot.publicId).toBe(PUBLIC_ID_2);
+    expect(second.body.deleted).toBe(1);
+    expect(second.body.content.slots[SLOT_KEY].publicId).toBe(PUBLIC_ID_2);
+    expect(JSON.parse(redis.store.get(PUBLISHED_KEY)).slots[SLOT_KEY].publicId).toBe(PUBLIC_ID_2);
+
+    const deletes = second.fetchImpl.deletes();
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0]).toContain('/resources/image/upload?');
+    expect(deletes[0]).toContain(`public_id=${encodeURIComponent(PUBLIC_ID)}`);
+    expect(deletes[0]).toContain('invalidate=true');
+    const deleteCall = second.fetchImpl.calls.find((call) => call.method === 'DELETE');
+    expect(deleteCall.headers.Authorization).toBe(`Basic ${Buffer.from('test-key:test-secret').toString('base64')}`);
+    // The new asset itself is never deleted.
+    expect(deletes.join(' ')).not.toContain(encodeURIComponent(PUBLIC_ID_2));
+  });
+
+  it('sweeps leftover uploads in the app folder, but never ones the live site still uses', async () => {
+    const { deps } = await setup();
+    const old = { public_id: `${SLOT.folder}/duo-left-photo-old00001`, created_at: '2026-12-01T00:00:00Z' };
+    const young = { public_id: `${SLOT.folder}/duo-left-photo-new00001`, created_at: new Date(NOW).toISOString() };
+    const { status, body, fetchImpl } = await upload(deps, { listed: { image: [old, young] } });
+    expect(status).toBe(200);
+    const deletes = fetchImpl.deletes();
+    // The old leftover is deleted; the fresh one (possibly an in-flight upload) and the slot itself stay.
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0]).toContain(encodeURIComponent(old.public_id));
+    expect(deletes.join(' ')).not.toContain(encodeURIComponent(young.public_id));
+    expect(deletes.join(' ')).not.toContain(encodeURIComponent(PUBLIC_ID));
+    expect(body.deleted).toBe(1);
+  });
+
+  it('keeps the upload live even if deleting the old file fails, and retries it on the next upload', async () => {
+    const { deps, redis } = await setup();
+    await upload(deps);
+    const failing = await upload(deps, {
+      body: { publicId: PUBLIC_ID_2, version: 6 },
+      asset: cloudAsset({ public_id: PUBLIC_ID_2, version: 6 }),
+      failDelete: true,
+    });
+    expect(failing.status).toBe(200);
+    expect(failing.body.deleted).toBe(0);
+    expect(failing.body.content.slots[SLOT_KEY].publicId).toBe(PUBLIC_ID_2);
+    const pending = JSON.parse(redis.store.get(MEDIA_PENDING_KEY));
+    expect(pending.map((entry) => entry.publicId)).toEqual([PUBLIC_ID]);
+
+    const thirdId = `${SLOT.folder}/duo-left-photo-ijkl9012`;
+    const retry = await upload(deps, {
+      body: { publicId: thirdId, version: 7 },
+      asset: cloudAsset({ public_id: thirdId, version: 7 }),
+    });
+    expect(retry.status).toBe(200);
+    const deletes = retry.fetchImpl.deletes();
+    // Retries the failed delete plus deletes the upload it just replaced.
+    expect(deletes.some((url) => url.includes(encodeURIComponent(PUBLIC_ID)))).toBe(true);
+    expect(deletes.some((url) => url.includes(encodeURIComponent(PUBLIC_ID_2)))).toBe(true);
+    expect(JSON.parse(redis.store.get(MEDIA_PENDING_KEY))).toEqual([]);
   });
 
   it('returns a poster preview when a video slot is replaced', async () => {
@@ -365,7 +326,7 @@ describe('PUT / DELETE /api/admin/slots/:key', () => {
     const key = 'hero.video.desktop';
     const slot = SLOT_MAP[key];
     const publicId = `${slot.folder}/hero-video-desktop-abcd1234`;
-    const put = putSlot({
+    const { status, body } = await upload(deps, {
       key,
       body: { publicId, version: 3 },
       asset: cloudAsset({
@@ -380,7 +341,6 @@ describe('PUT / DELETE /api/admin/slots/:key', () => {
         tags: [`slot:${key}`, 'mime:video/mp4'],
       }),
     });
-    const { status, body } = await invoke(slotRoute, put.req, { ...deps, fetchImpl: put.fetchImpl });
     expect(status).toBe(200);
     expect(body.slot).toMatchObject({ publicId, resourceType: 'video', format: 'mp4', version: 3 });
     expect(body.preview).toEqual({
@@ -390,66 +350,29 @@ describe('PUT / DELETE /api/admin/slots/:key', () => {
     });
   });
 
-  it('keeps the previous draft slot and preview when a replacement fails verification', async () => {
+  it('deletes a rejected upload that belongs to this slot and leaves the live slot untouched', async () => {
     const { deps, redis } = await setup();
-    const first = putSlot();
-    const saved = await invoke(slotRoute, first.req, { ...deps, fetchImpl: first.fetchImpl });
-    expect(saved.status).toBe(200);
-
-    const secondId = `${SLOT.folder}/duo-left-photo-efgh5678`;
-    const failing = putSlot({
-      body: { publicId: secondId, version: 6 },
-      asset: cloudAsset({ public_id: secondId, version: 6, bytes: SLOT.maxBytes + 1 }),
+    const res = await upload(deps, {
+      body: { publicId: PUBLIC_ID, version: 5 },
+      asset: cloudAsset({ bytes: SLOT.maxBytes + 1 }),
     });
-    const res = await invoke(slotRoute, failing.req, { ...deps, fetchImpl: failing.fetchImpl });
     expect(res.status).toBe(413);
     expect(res.body.code).toBe('too_large');
-
-    expect((await getDraft(redis)).slots[SLOT_KEY].publicId).toBe(PUBLIC_ID);
-    const content = await invoke(contentRoute, createReq({ headers: { cookie: cookieFor() } }), deps);
-    expect(content.body.previews[SLOT_KEY]).toEqual(saved.body.preview);
-    expect(content.body.draft.slots[SLOT_KEY]).toEqual(saved.body.slot);
-    expect(content.body.published.slots[SLOT_KEY]).toEqual(seed.slots[SLOT_KEY]);
-  });
-
-  it('uses the managed credit line when no credit is supplied', async () => {
-    const { deps } = await setup();
-    const { fetchImpl, req } = putSlot({ body: { publicId: PUBLIC_ID, version: 5 } });
-    const { status, body } = await invoke(slotRoute, req, { ...deps, fetchImpl });
-    expect(status).toBe(200);
-    expect(body.slot.credit).toBe('Owner-supplied / AI-generated media (admin-managed)');
-  });
-
-  it('returns 404 for unknown slots and 400 for malformed bodies', async () => {
-    const { deps } = await setup();
-    const unknown = putSlot({ key: 'nope.nope' });
-    expect((await invoke(slotRoute, unknown.req, { ...deps, fetchImpl: unknown.fetchImpl })).status).toBe(404);
-
-    const malformed = putSlot({ body: { publicId: 'bad id!', version: 1 } });
-    const res = await invoke(slotRoute, malformed.req, { ...deps, fetchImpl: malformed.fetchImpl });
-    expect(res.status).toBe(400);
-    expect(res.body.code).toBe('invalid_slot');
-  });
-
-  it('rejects uploads from another folder before calling Cloudinary', async () => {
-    const { deps } = await setup();
-    const { fetchImpl, req } = putSlot({ body: { publicId: 'other-folder/duo-left-photo-abcd1234', version: 5 } });
-    const res = await invoke(slotRoute, req, { ...deps, fetchImpl });
-    expect(res.status).toBe(400);
-    expect(res.body.code).toBe('wrong_folder');
-    expect(fetchImpl.calls).toHaveLength(0);
+    expect(res.fetchImpl.deletes()).toHaveLength(1);
+    expect(res.fetchImpl.deletes()[0]).toContain(encodeURIComponent(PUBLIC_ID));
+    // Nothing reached the published document.
+    expect((await getPublished(redis)).slots[SLOT_KEY]).toEqual(seed.slots[SLOT_KEY]);
+    expect(redis.store.has(PUBLISHED_KEY)).toBe(false);
   });
 
   it('re-verifies the asset as stored by Cloudinary (never trusts the browser)', async () => {
     const { deps, redis } = await setup();
-    const run = async (assetOverrides) => {
-      const put = putSlot({ asset: cloudAsset(assetOverrides) });
-      return invoke(slotRoute, put.req, { ...deps, fetchImpl: put.fetchImpl });
-    };
+    const run = (asset) => upload(deps, { asset: cloudAsset(asset) });
 
     const svg = await run({ format: 'svg', tags: [`slot:${SLOT_KEY}`] });
     expect(svg.status).toBe(415);
     expect(svg.body.code).toBe('bad_format');
+    expect(svg.fetchImpl.deletes()).toHaveLength(1);
 
     const wrongFormat = await run({ format: 'gif' });
     expect(wrongFormat.status).toBe(415);
@@ -457,6 +380,8 @@ describe('PUT / DELETE /api/admin/slots/:key', () => {
     const wrongTag = await run({ tags: ['slot:duo.right.photo'] });
     expect(wrongTag.status).toBe(400);
     expect(wrongTag.body.code).toBe('wrong_tag');
+    // A foreign asset (no matching slot tag) is never deleted.
+    expect(wrongTag.fetchImpl.deletes()).toEqual([]);
 
     const noTags = await run({ tags: [] });
     expect(noTags.status).toBe(400);
@@ -490,57 +415,75 @@ describe('PUT / DELETE /api/admin/slots/:key', () => {
     expect(noDimensions.status).toBe(400);
     expect(noDimensions.body.code).toBe('bad_dimensions');
 
-    // Nothing reached the draft after all those failures.
-    expect(await getDraft(redis)).toEqual(await getPublished(redis));
-    expect(redis.store.has(DRAFT_KEY)).toBe(false);
+    // Nothing was published by any of those failures.
+    expect(await getPublished(redis)).toEqual(seedContent());
+    expect(redis.store.has(PUBLISHED_KEY)).toBe(false);
   });
 
   it('accepts any image aspect ratio and small dimensions', async () => {
     const shapes = [
-      { width: 800, height: 533 }, // narrower than the seed recommendation
-      { width: 1600, height: 1600 }, // square instead of 3:2
-      { width: 400, height: 1400 }, // very tall portrait
-      { width: 3000, height: 500 }, // very wide panorama
-      { width: 1, height: 1 }, // tiny thumbnail
+      { width: 800, height: 533 },
+      { width: 1600, height: 1600 },
+      { width: 400, height: 1400 },
+      { width: 3000, height: 500 },
+      { width: 1, height: 1 },
     ];
     for (const shape of shapes) {
       const { deps, redis } = await setup();
-      const put = putSlot({ asset: cloudAsset(shape) });
-      const { status, body } = await invoke(slotRoute, put.req, { ...deps, fetchImpl: put.fetchImpl });
+      const { status, body } = await upload(deps, { asset: cloudAsset(shape) });
       expect(status).toBe(200);
       expect(body.slot).toMatchObject(shape);
-      expect((await getDraft(redis)).slots[SLOT_KEY]).toMatchObject(shape);
+      expect((await getPublished(redis)).slots[SLOT_KEY]).toMatchObject(shape);
     }
   });
 
   it('accepts uploads in dynamic folder mode where Cloudinary returns asset_folder instead of folder', async () => {
     for (const assetOverrides of [{ folder: undefined, asset_folder: SLOT.folder }, { folder: undefined }]) {
       const { deps, redis } = await setup();
-      const put = putSlot({ asset: cloudAsset(assetOverrides) });
-      const { status, body } = await invoke(slotRoute, put.req, { ...deps, fetchImpl: put.fetchImpl });
+      const { status, body } = await upload(deps, { asset: cloudAsset(assetOverrides) });
       expect(status).toBe(200);
       expect(body.slot.publicId).toBe(PUBLIC_ID);
-      expect((await getDraft(redis)).slots[SLOT_KEY].publicId).toBe(PUBLIC_ID);
+      expect((await getPublished(redis)).slots[SLOT_KEY].publicId).toBe(PUBLIC_ID);
     }
   });
 
   it('accepts jpeg assets as jpg and normalises the version', async () => {
     const { deps } = await setup();
-    const put = putSlot({ asset: cloudAsset({ format: 'jpeg', version: 0 }) });
-    const { status, body } = await invoke(slotRoute, put.req, { ...deps, fetchImpl: put.fetchImpl });
+    const { status, body } = await upload(deps, { asset: cloudAsset({ format: 'jpeg', version: 0 }) });
     expect(status).toBe(200);
     expect(body.slot.format).toBe('jpg');
     expect(body.slot.version).toBe(1);
   });
 
+  it('returns 404 for unknown slots, 400 for malformed bodies and 405 for DELETE', async () => {
+    const { deps } = await setup();
+    const unknown = await upload(deps, { key: 'nope.nope' });
+    expect(unknown.status).toBe(404);
+
+    const malformed = await upload(deps, { body: { publicId: 'bad id!', version: 1 } });
+    expect(malformed.status).toBe(400);
+    expect(malformed.body.code).toBe('invalid_slot');
+
+    const del = createReq({ method: 'DELETE', query: { key: SLOT_KEY }, headers: mutationHeaders() });
+    expect((await invoke(slotRoute, del, deps)).status).toBe(405);
+  });
+
+  it('rejects uploads from another folder before calling Cloudinary', async () => {
+    const { deps } = await setup();
+    const put = putSlot({ body: { publicId: 'other-folder/duo-left-photo-abcd1234', version: 5 } });
+    const res = await invoke(slotRoute, put.req, { ...deps, fetchImpl: put.fetchImpl });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('wrong_folder');
+    expect(put.fetchImpl.calls).toHaveLength(0);
+  });
+
   it('returns 502 when Cloudinary verification fails and 503 when not configured', async () => {
     const { deps } = await setup();
-    const put = putSlot();
-    const failing = async () => ({ ok: false, status: 500, json: async () => ({}) });
-    const res = await invoke(slotRoute, put.req, { ...deps, fetchImpl: failing });
-    expect(res.status).toBe(502);
-    expect(res.body.code).toBe('verify_failed');
+    const failing = await upload(deps, { asset: 'fail' });
+    expect(failing.status).toBe(502);
+    expect(failing.body.code).toBe('verify_failed');
 
+    const put = putSlot();
     const unconfigured = await invoke(slotRoute, put.req, {
       ...deps,
       fetchImpl: put.fetchImpl,
@@ -549,114 +492,28 @@ describe('PUT / DELETE /api/admin/slots/:key', () => {
     expect(unconfigured.status).toBe(503);
     expect(unconfigured.body.code).toBe('not_configured');
   });
-
-  it('DELETE resets the slot to its seed asset and needs a recent login', async () => {
-    const { deps, redis } = await setup();
-    const put = putSlot();
-    await invoke(slotRoute, put.req, { ...deps, fetchImpl: put.fetchImpl });
-    expect((await getDraft(redis)).slots[SLOT_KEY].publicId).toBe(PUBLIC_ID);
-
-    const del = createReq({ method: 'DELETE', query: { key: SLOT_KEY }, headers: mutationHeaders() });
-    const reset = await invoke(slotRoute, del, deps);
-    expect(reset.status).toBe(200);
-    expect(reset.body.slot).toEqual(seed.slots[SLOT_KEY]);
-    expect(reset.body.dirty).toBe(false);
-    expect(reset.body.preview).toBeNull();
-    const content = await invoke(contentRoute, createReq({ headers: { cookie: cookieFor() } }), deps);
-    expect(content.body.previews).toEqual({});
-
-    const stale = await setup({ recentLogin: false });
-    const staleRes = await invoke(slotRoute, del, stale.deps);
-    expect(staleRes.status).toBe(403);
-    expect(staleRes.body.code).toBe('recent_login_required');
-  });
 });
 
-describe('POST /api/admin/publish and /rollback', () => {
-  it('publishes the draft, bumps the version and fires the deploy hook', async () => {
-    const { deps, redis } = await setup();
-    await setProductsInDraft(
-      redis,
-      seed.products.map((product) => (product.id === 'graphic-tee' ? { ...product, price: 26 } : product)),
-    );
-    const calls = [];
-    const fetchImpl = async (url, init) => {
-      calls.push({ url, init });
-      return { ok: true, status: 200 };
+describe('content store direct publish helper', () => {
+  it('setSlotPublished bumps the published version and stores the verified entry', async () => {
+    const redis = createFakeRedis();
+    const entry = {
+      publicId: PUBLIC_ID,
+      version: 5,
+      resourceType: 'image',
+      format: 'webp',
+      bytes: 300_000,
+      width: 1600,
+      height: 1066,
+      credit: 'Owner upload',
     };
-    const { status, body } = await invoke(
-      publishRoute,
-      createReq({ method: 'POST', headers: mutationHeaders(), body: { note: 'Raise tee price' } }),
-      { ...deps, env: baseEnv({ VERCEL_DEPLOY_HOOK_URL: 'https://hooks.test/deploy' }), fetchImpl },
-    );
-    expect(status).toBe(200);
-    expect(body.version).toBe(seed.version + 1);
-    expect(body.published.products[0].price).toBe(26);
-    expect(body.dirty).toBe(false);
-    expect(body.deploy).toEqual({ triggered: true, status: 200 });
-    expect(calls).toEqual([{ url: 'https://hooks.test/deploy', init: { method: 'POST' } }]);
-    const stored = JSON.parse(redis.store.get(PUBLISHED_KEY));
-    expect(stored.version).toBe(seed.version + 1);
-    expect(stored.products[0].price).toBe(26);
-  });
-
-  it('requires a recent login and rejects invalid bodies', async () => {
-    const stale = await setup({ recentLogin: false });
-    const staleRes = await invoke(
-      publishRoute,
-      createReq({ method: 'POST', headers: mutationHeaders(), body: {} }),
-      stale.deps,
-    );
-    expect(staleRes.status).toBe(403);
-    expect(staleRes.body.code).toBe('recent_login_required');
-
-    const { deps } = await setup();
-    const bad = await invoke(
-      publishRoute,
-      createReq({ method: 'POST', headers: mutationHeaders(), body: { note: 123 } }),
-      deps,
-    );
-    expect(bad.status).toBe(400);
-    expect(bad.body.code).toBe('invalid_publish');
-    expect((await invoke(publishRoute, createReq({ method: 'GET' }), deps)).status).toBe(405);
-  });
-
-  it('rolls back to a revision as a new version and rejects unknown revisions', async () => {
-    const { deps, redis } = await setup();
-    const v2 = await publishDraft(redis, { by: 'datta', now: NOW - 10_000 });
-    await setProductsInDraft(
-      redis,
-      seed.products.map((product) => ({ ...product, price: 77 })),
-    );
-    const v3 = await publishDraft(redis, { by: 'datta', now: NOW - 5000 });
-    expect(v2.version).toBe(2);
-    expect(v3.version).toBe(3);
-
-    const fetchImpl = async () => ({ ok: true, status: 200 });
-    const res = await invoke(
-      rollbackRoute,
-      createReq({ method: 'POST', headers: mutationHeaders(), body: { revision: 2 } }),
-      { ...deps, fetchImpl },
-    );
-    expect(res.status).toBe(200);
-    expect(res.body.version).toBe(4);
-    expect(res.body.published.products[0].price).toBe(22);
-    expect(res.body.dirty).toBe(false);
-
-    const missing = await invoke(
-      rollbackRoute,
-      createReq({ method: 'POST', headers: mutationHeaders(), body: { revision: 99 } }),
-      deps,
-    );
-    expect(missing.status).toBe(404);
-    expect(missing.body.code).toBe('unknown_revision');
-
-    const invalid = await invoke(
-      rollbackRoute,
-      createReq({ method: 'POST', headers: mutationHeaders(), body: { revision: 'two' } }),
-      deps,
-    );
-    expect(invalid.status).toBe(400);
+    const published = await setSlotPublished(redis, SLOT_KEY, entry, { now: NOW });
+    expect(published.version).toBe(seed.version + 1);
+    expect(published.updatedAt).toBe(new Date(NOW).toISOString());
+    expect(published.slots[SLOT_KEY]).toEqual(entry);
+    expect(JSON.parse(redis.store.get(PUBLISHED_KEY))).toEqual(published);
+    expect(managedEntries(published)).toEqual([{ publicId: PUBLIC_ID, resourceType: 'image', slot: SLOT_KEY }]);
+    await expect(setSlotPublished(redis, 'nope.nope', entry)).rejects.toThrow(/Unknown slot/);
   });
 });
 
@@ -745,20 +602,7 @@ describe('GitHub OAuth entry points', () => {
 
 describe('admin API defaults', () => {
   it('every route returns 404 when ADMIN_ENABLED is not exactly "true"', async () => {
-    const routes = [
-      sessionRoute,
-      contentRoute,
-      productsRoute,
-      discardRoute,
-      signUploadRoute,
-      slotRoute,
-      publishRoute,
-      rollbackRoute,
-      revisionsRoute,
-      auditRoute,
-      loginRoute,
-      callbackRoute,
-    ];
+    const routes = [sessionRoute, contentRoute, signUploadRoute, slotRoute, loginRoute, callbackRoute];
     const redis = createFakeRedis();
     for (const route of routes) {
       const res = await invoke(route, createReq({ method: 'PUT' }), {

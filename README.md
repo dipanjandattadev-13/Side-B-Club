@@ -2,7 +2,7 @@
 
 ### GOOD TIMES IN MOTION.
 
-SIDE B CLUB is a fictional sportswear and skate-culture concept website I built as a portfolio project. It brings together a product collection, visual stories, a custom illustration system, motion-led interactions and a small private admin area for updating product details and media.
+SIDE B CLUB is a fictional sportswear and skate-culture concept website I built as a portfolio project. It brings together a product collection, visual stories, a custom illustration system, motion-led interactions and a small private admin area for replacing media.
 
 **Visual inspiration:** [Decathlon Yestalgia](https://decathlonyestalgia.com/en/)
 
@@ -10,9 +10,9 @@ SIDE B CLUB is a fictional sportswear and skate-culture concept website I built 
 
 - A responsive brand website with a product collection, lookbook, stories and crew sections.
 - A custom SVG illustration system and scroll-based interactions.
-- A private admin area for updating the names and USD prices of 13 products.
+- A private admin area for uploading new images and videos into the website's fixed media slots.
 - 31 managed media slots for replacing the website's existing images and videos.
-- Draft saving, publishing, activity history and the ability to restore an earlier published version.
+- Instant updates: an upload is live on the next refresh, and the file it replaced is permanently deleted from Cloudinary.
 
 ## Technology
 
@@ -22,20 +22,20 @@ SIDE B CLUB is a fictional sportswear and skate-culture concept website I built 
 | Motion and scrolling    | GSAP and Lenis                                        |
 | Admin and backend       | A separate vanilla JavaScript admin, Vercel Functions |
 | Admin sign-in           | GitHub OAuth, restricted to the owner account         |
-| Content and revisions   | Upstash Redis                                         |
+| Content storage         | Upstash Redis                                         |
 | Image and video storage | Cloudinary                                            |
 | Testing                 | Vitest, Playwright and GitHub Actions                 |
 | Hosting                 | Vercel                                                |
 
 ## How the admin works
 
-I can sign in with the approved GitHub account, update product names or prices, and replace images or videos in the existing media slots. Changes are saved as a draft first. When I publish, the content is stored and Vercel is asked to rebuild the website. The admin also keeps a short history of published versions so an earlier version can be restored.
+I sign in with the approved GitHub account and upload new images or videos into the existing media slots. There is no draft or publish step: once an upload is verified, it is live on the next refresh. The file it replaced is permanently deleted from Cloudinary, so each slot always holds one uploaded file.
 
-The admin is intentionally focused on product details and the existing media slots. The website's page structure, section layouts, artwork and most of its written content remain part of the website itself.
+The admin only replaces media in the fixed slots - slots cannot be added or removed. The website's page structure, section layouts, products, artwork and written content remain part of the website itself.
 
 ## A few decisions I made
 
-- The public website is built as a lightweight static site, while the private admin and its API handle editing and publishing.
+- The public website reads its live content and media from `/api/public`, falling back to the static build files when the API is unavailable. The private admin's API handles media uploads.
 - Only the approved owner GitHub account can access the admin.
 - The server checks content changes and uploaded media instead of trusting values sent by the browser.
 - Private credentials stay in server-side environment variables.
@@ -43,7 +43,7 @@ The admin is intentionally focused on product details and the existing media slo
 
 ## Hosting
 
-The website and its backend functions are hosted on Vercel. Upstash Redis stores product changes, drafts and revision history. Cloudinary stores the media uploaded through the admin.
+The website and its backend functions are hosted on Vercel. Upstash Redis stores the live content document. Cloudinary stores the media uploaded through the admin and permanently deletes replaced uploads.
 
 ## Project note
 
