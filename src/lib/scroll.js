@@ -38,17 +38,14 @@ function createLenis() {
     lerp: 0.09,
     smoothWheel: true,
     wheelMultiplier: 1,
-    /* Touch devices: the page follows the finger 1:1 while dragging and
-       Lenis eases the release inertia, so phones get the same smooth scroll
-       as desktop wheels. Horizontal drags (the crew deck) opt out by
-       stopping the touch event before it reaches Lenis. */
-    syncTouch: true,
-    syncTouchLerp: 0.085,
-    touchMultiplier: 1.25,
-    touchInertiaExponent: 1.5,
-    /* The crew deck owns horizontal swipes on touch: vertical swipes over it
-       scroll natively (touch-action: pan-y), horizontal ones turn the cards. */
-    prevent: (node) => typeof node.closest === 'function' && Boolean(node.closest('.crew-deck')),
+    /* Touch devices keep the browser's own compositor-driven momentum scroll:
+       it runs off the main thread, so phones stay smooth and never jitter.
+       Lenis still drives the page for wheel/trackpad and for anchor jumps.
+       (syncTouch was tried here: because it moves the page from JS on every
+       touchmove it fought the native scroll and made mobile feel vibrating
+       and laggy, so it is deliberately off.) */
+    syncTouch: false,
+    touchMultiplier: 1,
   });
   lenis.on('scroll', (event) => {
     ScrollTrigger.update();
