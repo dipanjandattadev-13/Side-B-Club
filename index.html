@@ -1,12 +1,12 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en" class="no-js is-loading">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>SIDE B CLUB — GOOD TIMES IN MOTION.</title>
+    <title>SIDE B CLUB â€” GOOD TIMES IN MOTION.</title>
     <meta
       name="description"
-      content="SIDE B CLUB — Good times in motion. Retro sportswear, skate energy and cassette-tape nostalgia."
+      content="SIDE B CLUB â€” Good times in motion. Retro sportswear, skate energy and cassette-tape nostalgia."
     />
     <meta name="author" content="Datta13" />
     <meta name="theme-color" content="#f5f0e7" />
@@ -20,7 +20,7 @@
     <meta property="og:image" content="https://side-b-club.vercel.app/media/share/og-cover.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="SIDE B CLUB — a skater in a yellow shirt holding a board in an alley" />
+    <meta property="og:image:alt" content="SIDE B CLUB â€” a skater in a yellow shirt holding a board in an alley" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="SIDE B CLUB" />
     <meta name="twitter:description" content="GOOD TIMES IN MOTION." />
@@ -99,7 +99,10 @@
         <span class="wordmark">SIDE B CLUB</span>
       </a>
       <div class="nav-right">
-        <a class="nav-pill nav-pill--shop" id="collectionCta" href="#collection">Explore collection</a>
+        <a class="nav-pill nav-pill--shop" id="collectionCta" href="#collection" aria-label="Explore collection">
+          Explore
+          <span class="nav-pill__long">collection</span>
+        </a>
       </div>
     </header>
 
@@ -115,13 +118,22 @@
       inert
       data-menu-theme="blue"
       data-tint="blue"
+      data-lenis-prevent-touch
     >
       <div class="menu-topbar">
         <button class="nav-pill menu-close" id="menuCloseBtn" type="button" aria-label="Close menu">Close</button>
         <a class="menu-logo" href="#top" aria-label="SIDE B CLUB home">
           <span class="wordmark">SIDE B CLUB</span>
         </a>
-        <a class="nav-pill nav-pill--shop menu-shop" id="menuShopBtn" href="#collection">Explore collection</a>
+        <a
+          class="nav-pill nav-pill--shop menu-shop"
+          id="menuShopBtn"
+          href="#collection"
+          aria-label="Explore collection"
+        >
+          Explore
+          <span class="nav-pill__long">collection</span>
+        </a>
       </div>
       <div class="menu-sunset" aria-hidden="true">
         <span data-sky="0"></span>
@@ -205,7 +217,7 @@
     <main id="top">
       <!-- ================= HERO ================= -->
       <section class="hero" id="hero" data-theme="page" aria-label="SIDE B CLUB hero" data-decor-start="top top">
-        <h1 class="sr-only" id="heroTitle">SIDE B CLUB — GOOD TIMES IN MOTION</h1>
+        <h1 class="sr-only" id="heroTitle">SIDE B CLUB â€” GOOD TIMES IN MOTION</h1>
         <div class="hero-stage">
           <div class="hero-decos" aria-hidden="true">
             <svg
@@ -537,7 +549,7 @@
             <use href="#sym-note" />
           </svg>
         </div>
-        <p class="products-kicker" id="productsKicker">The Collection — VOL. 01</p>
+        <p class="products-kicker" id="productsKicker">The Collection â€” VOL. 01</p>
         <div id="productGrid"><!-- rendered by features/products.js --></div>
         <noscript>
           <p class="noscript-pad">
@@ -637,8 +649,8 @@
           </div>
         </div>
         <p class="maker-copy" id="makerBio">
-          Mara Vale draws the SIDE B CLUB world — poster art, animation and street murals. Her bright characters live in
-          sunny scenes full of music, movement and a little mischief. For this first collection she pressed rewind on
+          Mara Vale draws the SIDE B CLUB world â€” poster art, animation and street murals. Her bright characters live
+          in sunny scenes full of music, movement and a little mischief. For this first collection she pressed rewind on
           mixtape memories: scuffed sneakers, playground tournaments and tapes that never left the player.
         </p>
       </section>
@@ -833,7 +845,7 @@
       </section>
 
       <!-- ================= LOOKBOOK ================= -->
-      <section class="looklist" id="lookbook" data-theme="pink100" aria-label="Lookbook — full collection list">
+      <section class="looklist" id="lookbook" data-theme="pink100" aria-label="Lookbook â€” full collection list">
         <div class="look-decos" aria-hidden="true">
           <svg
             class="look-deco look-deco--cassette"
@@ -981,7 +993,7 @@
         <h2 class="site-dialog-title" id="legalTitle">Legal notice</h2>
         <button class="site-dialog-close" type="button" data-dialog-close>Close</button>
       </div>
-      <div class="site-dialog-body">
+      <div class="site-dialog-body" data-lenis-prevent-touch>
         <p>SIDE B CLUB IS A FICTIONAL PORTFOLIO CONCEPT. IT IS NOT A SHOP AND DOES NOT SELL GOODS.</p>
         <p>
           All product names, prices and brand copy are invented for this project. Stock photography and video are used
@@ -1000,7 +1012,7 @@
         <h2 class="site-dialog-title" id="creditsTitle">Credits</h2>
         <button class="site-dialog-close" type="button" data-dialog-close>Close</button>
       </div>
-      <div class="site-dialog-body">
+      <div class="site-dialog-body" data-lenis-prevent-touch>
         <h3>Design &amp; build</h3>
         <p>Design, art direction, illustration system and front-end build: Datta13.</p>
         <h3>Photography &amp; video</h3>

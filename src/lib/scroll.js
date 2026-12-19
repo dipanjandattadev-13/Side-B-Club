@@ -38,7 +38,17 @@ function createLenis() {
     lerp: 0.09,
     smoothWheel: true,
     wheelMultiplier: 1,
-    touchMultiplier: 1.4,
+    /* Touch devices: the page follows the finger 1:1 while dragging and
+       Lenis eases the release inertia, so phones get the same smooth scroll
+       as desktop wheels. Horizontal drags (the crew deck) opt out by
+       stopping the touch event before it reaches Lenis. */
+    syncTouch: true,
+    syncTouchLerp: 0.085,
+    touchMultiplier: 1.25,
+    touchInertiaExponent: 1.5,
+    /* The crew deck owns horizontal swipes on touch: vertical swipes over it
+       scroll natively (touch-action: pan-y), horizontal ones turn the cards. */
+    prevent: (node) => typeof node.closest === 'function' && Boolean(node.closest('.crew-deck')),
   });
   lenis.on('scroll', (event) => {
     ScrollTrigger.update();

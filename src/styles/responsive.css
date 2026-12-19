@@ -36,7 +36,8 @@
     --artist-title: 9.4vw;
   }
   .topbar {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
     gap: 10px;
     padding: 18px var(--gutter) 0;
   }
@@ -486,21 +487,43 @@
     --artist-title: 12vw;
   }
   .logo {
-    width: 112px;
+    width: auto;
   }
   .logo .wordmark {
-    font-size: clamp(21px, 7.2vw, 28px);
+    font-size: clamp(20px, 6.2vw, 27px);
+    -webkit-text-stroke-width: 3px;
+  }
+  /* Phone header: a centred three-column bar so the logo stays dead centre
+     with one compact pill on each side; both pills share the same height. */
+  .topbar {
+    gap: 6px;
+    padding: 12px var(--gutter) 0;
   }
   .nav-pill {
-    padding: 10px 13px;
-    font-size: 9.5px;
+    min-height: 36px;
+    padding: 8px 11px;
+    gap: 6px;
+    font-size: 9px;
+    letter-spacing: 0.02em;
+    border-width: 1.5px;
+    box-shadow: 2px 2px 0 var(--ink);
   }
-  .nav-pill:not(.nav-pill--menu) {
-    min-height: 44px;
-    padding: 11px 14px;
+  .nav-pill .burger {
+    width: 10px;
+    height: 9px;
+    gap: 3px;
   }
-  .topbar {
-    padding-top: 14px;
+  body.menu-open .nav-pill--menu {
+    box-shadow: 2px 2px 0 var(--shadow-lift);
+  }
+  body.menu-open .burger span:first-child {
+    transform: translateY(2.5px) rotate(45deg);
+  }
+  body.menu-open .burger span:last-child {
+    transform: translateY(-2.5px) rotate(-45deg);
+  }
+  .nav-pill__long {
+    display: none;
   }
 
   .hero {
@@ -853,9 +876,7 @@
     -webkit-text-stroke-width: 2.6px;
   }
   .menu-shop {
-    padding: 10px 8px;
     font-size: 9px;
-    letter-spacing: 0;
   }
   .menu-topbar {
     gap: 4px;
@@ -897,19 +918,18 @@
 
 /* very narrow phones (320px) and short viewports */
 @media (max-width: 360px) {
-  .logo {
-    width: 96px;
-  }
   .logo .wordmark {
     font-size: 20px;
+    -webkit-text-stroke-width: 2.6px;
   }
   .nav-pill {
-    padding: 9px 11px;
+    padding: 7px 9px;
+    gap: 5px;
     font-size: 8.5px;
-    min-height: 40px;
+    min-height: 34px;
   }
   .topbar {
-    gap: 6px;
+    gap: 4px;
   }
   .crew-label {
     font-size: 19px;

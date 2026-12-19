@@ -246,6 +246,121 @@ test.describe('SIDE B CLUB public page', () => {
     expect(styles.deck.touchAction).toContain('pan-y');
   });
 
+  test('mobile header keeps the logo centred with compact, equal-height pills', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/');
+    await waitForApp(page);
+    // Let the hero entrance (logo spring / pill pop) settle before measuring.
+    await page.waitForTimeout(1800);
+    const info = await page.evaluate(() => {
+      const rect = (sel) => {
+        const node = document.querySelector(sel);
+        const r = node.getBoundingClientRect();
+        // Layout size ignores the entrance scale transform so the two pills
+        // are compared at their resting size.
+        return { left: r.left, right: r.right, width: node.offsetWidth, height: node.offsetHeight };
+      };
+      return {
+        vw: document.documentElement.clientWidth,
+        menu: rect('#menuOpenBtn'),
+        logo: rect('#siteHeader .logo .wordmark'),
+        shop: rect('#collectionCta'),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    // Logo is dead centre and has clear room on both sides.
+    const logoMid = (info.logo.left + info.logo.right) / 2;
+    expect(Math.abs(logoMid - info.vw / 2)).toBeLessThanOrEqual(1);
+    expect(info.logo.left - info.menu.right).toBeGreaterThan(20);
+    expect(info.shop.left - info.logo.right).toBeGreaterThan(20);
+    // Both pills share one compact height and stay small enough for a phone.
+    expect(Math.abs(info.menu.height - info.shop.height)).toBeLessThanOrEqual(0.5);
+    expect(info.menu.height).toBeLessThanOrEqual(40);
+    expect(info.shop.width).toBeLessThanOrEqual(80);
+    expect(info.overflow).toBe(0);
+  });
+
+  test('crew deck turns on horizontal touch swipes but lets vertical swipes scroll the page', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await waitForApp(page);
+    await page.locator('#crew').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+
+    const result = await page.evaluate(async () => {
+      const deck = document.querySelector('#crewDeck');
+      const indexEl = document.querySelector('#crewIndex');
+      const card = deck.querySelector('.crew-card img') || deck.querySelector('.crew-card');
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const touch = (target, x, y) => new Touch({ identifier: 1, target, clientX: x, clientY: y, pageX: x, pageY: y });
+      async function gesture(target, from, to, steps = 8) {
+        const start = touch(target, from.x, from.y);
+        target.dispatchEvent(
+          new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [start], targetTouches: [start] }),
+        );
+        let lastCanceled = false;
+        for (let i = 1; i <= steps; i += 1) {
+          const t = i / steps;
+          const point = touch(target, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
+          const move = new TouchEvent('touchmove', {
+            bubbles: true,
+            cancelable: true,
+            touches: [point],
+            targetTouches: [point],
+          });
+          target.dispatchEvent(move);
+          lastCanceled = move.defaultPrevented;
+          await wait(12);
+        }
+        target.dispatchEvent(
+          new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], targetTouches: [] }),
+        );
+        await wait(950);
+        return lastCanceled;
+      }
+
+      const startIndex = indexEl.textContent;
+      // Vertical swipe over the deck: the deck does not claim it.
+      const verticalCanceled = await gesture(card, { x: 195, y: 520 }, { x: 200, y: 380 });
+      const afterVertical = { index: indexEl.textContent };
+
+      // Left swipe: cards advance and the gesture is claimed by the deck.
+      const leftCanceled = await gesture(card, { x: 280, y: 460 }, { x: 140, y: 462 });
+      const afterLeft = indexEl.textContent;
+      // Right swipe: cards go back.
+      await gesture(card, { x: 140, y: 460 }, { x: 280, y: 462 });
+      return {
+        startIndex,
+        verticalCanceled,
+        afterVertical,
+        leftCanceled,
+        afterLeft,
+        afterRight: indexEl.textContent,
+      };
+    });
+
+    expect(result.verticalCanceled).toBe(false);
+    expect(result.afterVertical.index).toBe(result.startIndex);
+    expect(result.leftCanceled).toBe(true);
+    expect(result.afterLeft).toBe('02');
+    expect(result.afterRight).toBe('01');
+  });
+
+  test('decorative stars sit above the photos they overlap', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await waitForApp(page);
+    const layering = await page.evaluate(() => {
+      const z = (sel) => {
+        const node = document.querySelector(sel);
+        return node ? Number(getComputedStyle(node).zIndex) || 0 : null;
+      };
+      return { decos: z('.og-decos'), grid: z('.og-grid') };
+    });
+    expect(layering.decos).not.toBeNull();
+    expect(layering.decos).toBeGreaterThan(layering.grid);
+  });
+
   test('skip link targets the collection and the page has one h1', async ({ page }) => {
     await page.goto('/');
     await waitForApp(page);

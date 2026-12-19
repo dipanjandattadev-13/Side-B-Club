@@ -28,6 +28,9 @@
   cursor: grab;
   touch-action: pan-y;
   border-radius: 6px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .crew-deck:active {
   cursor: grabbing;
@@ -54,6 +57,10 @@
   object-fit: cover;
   clip-path: inset(0);
   transition: clip-path 0.3s var(--ease);
+}
+.crew-card img {
+  -webkit-user-drag: none;
+  pointer-events: none;
 }
 .crew.is-dragging .crew-card img,
 .crew.is-dragging .crew-card video {

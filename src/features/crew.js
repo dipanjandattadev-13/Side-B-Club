@@ -94,6 +94,8 @@ export function initCrew({
     } else {
       const img = el('img');
       applyImage(img, media.get(member.mediaSlot), { alt: member.alt, sizes: CARD_SIZES });
+      // A native image drag would cancel the pointer stream mid-swipe.
+      img.draggable = false;
       mediaNode.push(img);
     }
 
@@ -129,6 +131,13 @@ export function initCrew({
   let dragPointerId = null;
   let startX = 0;
   let startPos = 0;
+  let lastX = 0;
+  let lastT = 0;
+  let velocity = 0;
+  let touchId = null;
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchMode = null;
   let sectionVisible = true;
   let destroyed = false;
   const turn = { v: 0 };
@@ -261,7 +270,45 @@ export function initCrew({
     { signal },
   );
 
-  function releaseDrag(settle) {
+  function beginDrag(clientX) {
+    dragging = true;
+    startX = clientX;
+    startPos = pos;
+    lastX = clientX;
+    lastT = performance.now();
+    velocity = 0;
+    section.classList.add('is-dragging');
+    killTurn();
+    syncVideos();
+  }
+
+  function updateDrag(clientX) {
+    const now = performance.now();
+    const dt = Math.max(1, now - lastT);
+    const dx = clientX - lastX;
+    if (dx !== 0) {
+      // Smoothed velocity in px/ms, used to recognise a quick flick.
+      velocity = velocity * 0.55 + (dx / dt) * 0.45;
+      lastX = clientX;
+      lastT = now;
+    }
+    const perCard = Math.max(150, document.documentElement.clientWidth * 0.26);
+    pos = startPos - (clientX - startX) / perCard;
+    paint();
+    setActive(Math.round(pos));
+  }
+
+  /* Where a release should settle: a quick flick advances one card even when
+     the finger travelled a short distance; otherwise snap to the nearest. */
+  function dragTarget() {
+    const offset = pos - startPos;
+    const flicked = Math.abs(velocity) > 0.35 && Math.abs(offset) > 0.05;
+    if (!flicked) return Math.round(pos);
+    const base = Math.round(startPos);
+    return offset > 0 ? Math.max(Math.round(pos), base + 1) : Math.min(Math.round(pos), base - 1);
+  }
+
+  function releaseDrag(settle, target) {
     if (!dragging) return;
     dragging = false;
     section.classList.remove('is-dragging');
@@ -273,7 +320,7 @@ export function initCrew({
       }
       dragPointerId = null;
     }
-    if (settle) moveTo(Math.round(pos));
+    if (settle) moveTo(target ?? Math.round(pos));
     else {
       killTurn();
       setActive(Math.round(pos));
@@ -281,22 +328,21 @@ export function initCrew({
     }
   }
 
+  /* ---- mouse / pen: pointer events ---- */
   deck.addEventListener(
     'pointerdown',
     (event) => {
+      // Touch is handled with Touch Events below: browsers cancel pointer
+      // streams as soon as any scroll takes over, which made swipes flaky.
+      if (event.pointerType === 'touch') return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
-      dragging = true;
       dragPointerId = event.pointerId;
-      startX = event.clientX;
-      startPos = pos;
-      section.classList.add('is-dragging');
-      killTurn();
+      beginDrag(event.clientX);
       try {
         deck.setPointerCapture?.(event.pointerId);
       } catch {
         /* unsupported */
       }
-      syncVideos();
     },
     { signal },
   );
@@ -305,10 +351,7 @@ export function initCrew({
     'pointermove',
     (event) => {
       if (!dragging || event.pointerId !== dragPointerId) return;
-      const perCard = Math.max(150, document.documentElement.clientWidth * 0.26);
-      pos = startPos - (event.clientX - startX) / perCard;
-      paint();
-      setActive(Math.round(pos));
+      updateDrag(event.clientX);
     },
     { signal },
   );
@@ -317,7 +360,8 @@ export function initCrew({
     'pointerup',
     (event) => {
       if (event.pointerId !== dragPointerId) return;
-      releaseDrag(true);
+      const target = dragTarget();
+      releaseDrag(true, target);
     },
     { signal },
   );
@@ -325,7 +369,7 @@ export function initCrew({
     'pointercancel',
     (event) => {
       if (event.pointerId !== dragPointerId) return;
-      releaseDrag(true);
+      releaseDrag(true, dragTarget());
     },
     { signal },
   );
@@ -333,17 +377,86 @@ export function initCrew({
     'lostpointercapture',
     (event) => {
       if (!dragging || event.pointerId !== dragPointerId) return;
+      const target = dragTarget();
       dragPointerId = null;
-      releaseDrag(true);
+      releaseDrag(true, target);
     },
     { signal },
   );
+
+  /* ---- touch: Touch Events with a direction lock ----
+     A touch that starts on the deck stays "pending" until the finger has
+     clearly moved horizontally (then it drags the cards) or vertically (then
+     the page scrolls and the deck ignores the rest of that gesture). Only the
+     horizontal drag prevents the default and stops propagation, so Lenis and
+     the browser keep scrolling the page smoothly everywhere else. */
+  function findTouch(list) {
+    for (let index = 0; index < list.length; index += 1) {
+      if (list[index].identifier === touchId) return list[index];
+    }
+    return null;
+  }
+
+  deck.addEventListener(
+    'touchstart',
+    (event) => {
+      if (event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      touchId = touch.identifier;
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+      touchMode = 'pending';
+    },
+    { signal, passive: true },
+  );
+
+  deck.addEventListener(
+    'touchmove',
+    (event) => {
+      if (touchId == null) return;
+      const touch = findTouch(event.touches);
+      if (!touch) return;
+      if (touchMode === 'pending') {
+        const dx = touch.clientX - touchStartX;
+        const dy = touch.clientY - touchStartY;
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+          touchMode = 'drag';
+          beginDrag(touchStartX);
+        } else {
+          touchMode = 'scroll';
+          return;
+        }
+      }
+      if (touchMode !== 'drag') return;
+      if (event.cancelable) event.preventDefault();
+      event.stopPropagation();
+      updateDrag(touch.clientX);
+    },
+    { signal, passive: false },
+  );
+
+  function finishTouch(event) {
+    if (touchId == null) return;
+    for (let index = 0; index < event.touches.length; index += 1) {
+      if (event.touches[index].identifier === touchId) return;
+    }
+    const wasDrag = touchMode === 'drag';
+    touchId = null;
+    touchMode = null;
+    if (!wasDrag || !dragging) return;
+    releaseDrag(true, dragTarget());
+  }
+  deck.addEventListener('touchend', finishTouch, { signal, passive: true });
+  deck.addEventListener('touchcancel', finishTouch, { signal, passive: true });
 
   const onResize = () => {
     if (dragging) {
       dragPointerId = null;
       releaseDrag(false);
     }
+    touchId = null;
+    touchMode = null;
     paint();
   };
   window.addEventListener('resize', onResize, { passive: true, signal });
