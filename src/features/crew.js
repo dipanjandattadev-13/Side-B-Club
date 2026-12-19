@@ -288,7 +288,8 @@ export function initCrew({
     const dx = clientX - lastX;
     if (dx !== 0) {
       // Smoothed velocity in px/ms, used to recognise a quick flick.
-      // Cap dt so a stalled frame (or a finger resting still) cannot inflate it.
+      // Resting the finger before moving again starts a fresh measurement.
+      if (dt > 80) velocity = 0;
       velocity = velocity * 0.55 + (dx / dt) * 0.45;
       lastX = clientX;
       lastT = now;
