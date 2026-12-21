@@ -29,6 +29,24 @@ const SPIN_DEGREES_PER_SECOND = 12; // 0.2° per 60 fps frame × 60
 const SECTION_SELECTOR = 'main section, #siteFooter, #playerMenu';
 const DECOR_SELECTOR = '[data-fly], [data-pop], [data-spin]';
 
+let vhProbe = null;
+
+/* Read the viewport height from a CSS probe so JS `vh` travel matches the CSS
+   sections: 100svh where supported (stable while mobile toolbars hide/show),
+   falling back to 100vh on older browsers (the same fallback the sections
+   use). window.innerHeight changes as the iOS toolbar collapses, which would
+   otherwise desync the icons mid-scroll. */
+function viewportUnit() {
+  if (!vhProbe) {
+    vhProbe = document.createElement('div');
+    vhProbe.className = 'vh-probe';
+    vhProbe.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(vhProbe);
+  }
+  const height = vhProbe.getBoundingClientRect().height;
+  return (height > 0 ? height : window.innerHeight) / 100;
+}
+
 /**
  * Parse a `data-fly` string into property segments.
  * @param {string} value e.g. "y:-220,220;x:0,10vw;rotate:135,-45"
@@ -65,7 +83,7 @@ function parseFly(value) {
 /** Resolve a unit-bearing value to the pixel value GSAP should receive. */
 function unitValue(amount, unit) {
   if (unit === 'vw') return (amount * window.innerWidth) / 100;
-  if (unit === 'vh') return (amount * window.innerHeight) / 100;
+  if (unit === 'vh') return amount * viewportUnit();
   if (unit === 'rem') {
     const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     return amount * rootSize;
@@ -305,7 +323,22 @@ export function initDecor() {
       /* ---------- refresh on resize / orientation change ---------- */
       resizeController = new AbortController();
       let raf = 0;
+      let lastWidth = window.innerWidth;
+      let lastHeight = window.innerHeight;
       const scheduleRefresh = () => {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const widthChanged = width !== lastWidth;
+        const heightChanged = height !== lastHeight;
+        lastWidth = width;
+        lastHeight = height;
+        /* Touch browsers fire resize when the URL bar collapses (height only).
+           Sections use svh and JS travel reads the same probe, so nothing has
+           moved; refreshing would only make the artwork jump. Real resize and
+           orientation changes alter the width and still refresh. */
+        const touchOnlyHeight =
+          !widthChanged && heightChanged && window.matchMedia('(hover: none), (pointer: coarse)').matches;
+        if (touchOnlyHeight) return;
         if (raf) cancelAnimationFrame(raf);
         raf = requestAnimationFrame(() => {
           raf = 0;
@@ -372,6 +405,8 @@ export function initDecor() {
       destroyed = true;
       unsubscribeMotion();
       teardown();
+      vhProbe?.remove();
+      vhProbe = null;
     },
   };
 }

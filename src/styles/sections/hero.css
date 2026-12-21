@@ -1,11 +1,13 @@
 /* ============ hero ============ */
 .hero {
   position: relative;
+  height: 200vh;
   height: 200svh;
 }
 .hero-stage {
   position: sticky;
   top: 0;
+  height: 100vh;
   height: 100svh;
   overflow: hidden;
   background: var(--section-bg);
@@ -70,6 +72,7 @@
   z-index: 2;
   overflow: hidden;
   --p: 0;
+  --cw: min(80vw, 56.25vh);
   --cw: min(80vw, 56.25svh);
   --ch: calc(var(--cw) * 4 / 3);
   --x0: calc((50% - var(--cw) / 2) * (1 - var(--p)));

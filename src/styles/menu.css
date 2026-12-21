@@ -28,6 +28,7 @@
   --menu-bg: var(--blue);
   --menu-fg: var(--ink);
   --menu-sky: var(--beige);
+  --menu-sky-ring: rgba(231, 220, 198, 0.32);
   --menu-stripe: var(--pink-200);
   --menu-focus: var(--ink);
 }
@@ -35,6 +36,7 @@
   --menu-bg: var(--yellow);
   --menu-fg: var(--ink);
   --menu-sky: var(--pink-200);
+  --menu-sky-ring: rgba(215, 127, 152, 0.32);
   --menu-stripe: var(--beige);
   --menu-focus: var(--ink);
 }
@@ -42,6 +44,7 @@
   --menu-bg: var(--green);
   --menu-fg: var(--page);
   --menu-sky: var(--page);
+  --menu-sky-ring: rgba(245, 240, 231, 0.32);
   --menu-stripe: var(--yellow);
   --menu-focus: var(--yellow);
 }
@@ -49,6 +52,7 @@
   --menu-bg: var(--orange);
   --menu-fg: var(--ink);
   --menu-sky: var(--pink-100);
+  --menu-sky-ring: rgba(237, 226, 224, 0.32);
   --menu-stripe: var(--pink-200);
   --menu-focus: var(--ink);
 }
@@ -113,8 +117,12 @@
   left: 50%;
   top: 46%;
   width: min(84vw, 78vh);
+  /* explicit height keeps the disc a circle on iOS < 15 without aspect-ratio */
+  height: min(84vw, 78vh);
   max-width: 840px;
+  max-height: 840px;
   min-width: 260px;
+  min-height: 260px;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
@@ -122,7 +130,12 @@
   background: var(--menu-sky);
   pointer-events: none;
   transition: background-color 0.45s var(--ease);
-  box-shadow: 0 0 0 clamp(8px, 1vw, 16px) color-mix(in srgb, var(--menu-sky) 32%, transparent);
+  box-shadow: 0 0 0 clamp(8px, 1vw, 16px) var(--menu-sky-ring, rgba(231, 220, 198, 0.32));
+}
+@supports (color: color-mix(in srgb, red, blue)) {
+  .menu-sunset {
+    box-shadow: 0 0 0 clamp(8px, 1vw, 16px) color-mix(in srgb, var(--menu-sky) 32%, transparent);
+  }
 }
 .menu-sunset span[data-sky='0'] {
   position: absolute;

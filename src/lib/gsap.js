@@ -5,6 +5,10 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
+/* Mobile browsers fire resize when the URL bar collapses; ignore those
+   height-only viewport changes so ScrollTrigger never re-measures mid-scroll
+   (and use the CSS svh/vh fallbacks in the stylesheets for stable heights). */
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 export { gsap, ScrollTrigger };
 

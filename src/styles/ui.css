@@ -20,6 +20,7 @@ html.is-reduced-motion .scroll-progress {
 /* ---- native <dialog> panels ---- */
 .site-dialog {
   width: min(640px, calc(100vw - 32px));
+  max-height: min(80vh, 720px);
   max-height: min(80svh, 720px);
   padding: 0;
   border: 2px solid var(--ink);
@@ -30,7 +31,12 @@ html.is-reduced-motion .scroll-progress {
   overflow: hidden;
 }
 .site-dialog::backdrop {
-  background: color-mix(in srgb, var(--ink) 62%, transparent);
+  background: rgba(41, 50, 55, 0.62);
+}
+@supports (color: color-mix(in srgb, red, blue)) {
+  .site-dialog::backdrop {
+    background: color-mix(in srgb, var(--ink) 62%, transparent);
+  }
 }
 .site-dialog[open] {
   display: flex;
@@ -136,6 +142,7 @@ html.is-reduced-motion .site-dialog[open] {
   align-items: center;
   justify-content: center;
   gap: 6px 18px;
+  margin-top: clamp(10px, 1.4vh, 16px);
   margin-top: clamp(10px, 1.4svh, 16px);
   font-size: 10.5px;
   font-weight: 600;

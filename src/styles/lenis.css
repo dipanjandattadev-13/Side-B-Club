@@ -11,6 +11,11 @@ html.lenis body {
 .lenis:not(.lenis-autoToggle).lenis-stopped {
   overflow: clip;
 }
+@supports not (overflow: clip) {
+  .lenis:not(.lenis-autoToggle).lenis-stopped {
+    overflow: hidden;
+  }
+}
 
 .lenis [data-lenis-prevent],
 .lenis [data-lenis-prevent-wheel],

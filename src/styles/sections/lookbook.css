@@ -14,6 +14,11 @@
   overflow: clip;
   pointer-events: none;
 }
+@supports not (overflow: clip) {
+  .look-decos {
+    overflow: hidden;
+  }
+}
 .look-deco {
   position: absolute;
   height: auto;
@@ -109,6 +114,11 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+@supports not (aspect-ratio: 1 / 1) {
+  .look-media {
+    height: min(430px, 30vw);
+  }
 }
 .look-content-inner .idx,
 .look-content-inner .price {

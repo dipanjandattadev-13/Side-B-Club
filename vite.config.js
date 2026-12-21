@@ -70,6 +70,14 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    /* Transpile for Safari / iOS 14+, not only the newest baseline, so older
+       iPhones can parse and run the bundle. The CSS target matches the oldest
+       supported Safari so the minifier keeps the hand-written fallback
+       declarations (vh before svh, hidden before clip, plain colours before
+       color-mix) instead of discarding them as unsupported-then-redundant.
+       See tokens.css, base.css and responsive.css. */
+    target: ['es2020', 'safari14'],
+    cssTarget: ['safari14', 'ios14'],
     // Inline nothing: fonts, media and the loader CSS are already static files
     // under public/, and keeping JS/CSS as separate hashed files lets the
     // browser cache them independently of index.html.

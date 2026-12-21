@@ -15,10 +15,12 @@
     scroll-behavior: auto !important;
   }
   .hero {
+    height: 100vh;
     height: 100svh;
   }
   .hero-stage {
     position: relative;
+    height: 100vh;
     height: 100svh;
   }
   .hero-deco {

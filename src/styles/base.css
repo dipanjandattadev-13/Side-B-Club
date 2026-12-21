@@ -39,6 +39,13 @@ body {
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
+/* Safari / iOS before 16 ignore overflow: clip; keep the horizontal scroll
+   clipping (and every section's overflow: clip fallback) on those browsers. */
+@supports not (overflow: clip) {
+  body {
+    overflow-x: hidden;
+  }
+}
 body.menu-open {
   overflow: hidden;
 }
@@ -105,6 +112,19 @@ button {
   width: 0;
   height: 0;
   overflow: hidden;
+}
+/* Zero-size probe read by the decoration engine so JS "vh" travel matches the
+   CSS sections' viewport unit (svh where supported, vh on older browsers)
+   while mobile toolbars hide and show. */
+.vh-probe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 100vh;
+  height: 100svh;
+  visibility: hidden;
+  pointer-events: none;
 }
 /* Without JavaScript the menu overlay cannot open; hide its dead trigger.
    Static footer links remain as navigation. */

@@ -6,7 +6,13 @@
   align-items: center;
   justify-content: center;
   overflow: clip;
+  min-height: 96vh;
   min-height: 96svh;
+}
+@supports not (overflow: clip) {
+  .duo {
+    overflow: hidden;
+  }
 }
 .duo-card {
   margin: 0;
@@ -31,4 +37,9 @@
   z-index: 1;
   margin-left: -5vw;
   transform: rotate(-5deg);
+}
+@supports not (aspect-ratio: 634 / 906) {
+  .duo-card {
+    height: calc(clamp(230px, 30vw, 420px) * 906 / 634);
+  }
 }

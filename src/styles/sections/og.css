@@ -4,6 +4,11 @@
   padding: 9vw var(--gutter) 11vw;
   overflow: clip;
 }
+@supports not (overflow: clip) {
+  .og {
+    overflow: hidden;
+  }
+}
 .og-title {
   margin-bottom: 4vw;
 }

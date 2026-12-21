@@ -95,6 +95,19 @@
 .js .product-card.is-inview .product-media {
   clip-path: inset(0 0 0 0);
 }
+@supports not (aspect-ratio: 480 / 616) {
+  .product-media {
+    height: 0;
+    padding-top: 128.3333%;
+  }
+  .product-media img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
 .product-media img {
   width: 100%;
   height: 100%;

@@ -13,7 +13,12 @@ export function initDialogs({ scroll } = {}) {
 
   function closeDialog(dialog) {
     if (!dialog || !dialog.open) return;
-    dialog.close();
+    if (typeof dialog.close === 'function') dialog.close();
+    else {
+      /* Safari / iOS before 15.4 has no native <dialog> methods. */
+      dialog.removeAttribute('open');
+      dialog.dispatchEvent(new Event('close'));
+    }
   }
 
   document.querySelectorAll('dialog.site-dialog').forEach((dialog) => {

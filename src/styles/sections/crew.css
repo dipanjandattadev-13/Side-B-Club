@@ -1,9 +1,15 @@
 /* ============ crew: fanned deck of portraits ============ */
 .crew {
   position: relative;
+  height: 100vh;
   height: 100svh;
   min-height: 600px;
   overflow: clip;
+}
+@supports not (overflow: clip) {
+  .crew {
+    overflow: hidden;
+  }
 }
 .crew-stage {
   position: absolute;
@@ -19,7 +25,9 @@
   top: 50%;
   left: 50%;
   z-index: 5;
+  width: calc(min(60vh, 620px) * 9 / 16);
   width: calc(min(60svh, 620px) * 9 / 16);
+  height: min(60vh, 620px);
   height: min(60svh, 620px);
   margin: 0;
   padding: 0;
@@ -145,6 +153,7 @@
 .crew-titles {
   position: absolute;
   left: 50%;
+  bottom: 8vh;
   bottom: 8svh;
   z-index: 30;
   display: flex;

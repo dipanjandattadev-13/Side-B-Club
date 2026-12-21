@@ -1,6 +1,7 @@
 /* ============ intro statement ============ */
 .intro {
   position: relative;
+  min-height: 100vh;
   min-height: 100svh;
   display: flex;
   align-items: center;
@@ -8,6 +9,11 @@
   padding: 15vh 0 12vh;
   overflow: clip;
   isolation: isolate;
+}
+@supports not (overflow: clip) {
+  .intro {
+    overflow: hidden;
+  }
 }
 .intro-grid {
   position: absolute;

@@ -1,10 +1,16 @@
 /* ============ rider scene ============ */
 .rider {
   position: relative;
+  height: 150vh;
   height: 150svh;
   min-height: 1180px;
   overflow: clip;
   isolation: isolate;
+}
+@supports not (overflow: clip) {
+  .rider {
+    overflow: hidden;
+  }
 }
 .rider-sky {
   position: absolute;

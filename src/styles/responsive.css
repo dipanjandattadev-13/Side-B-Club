@@ -59,6 +59,7 @@
   }
 
   .hero {
+    height: 170vh;
     height: 170svh;
   }
   .hero-stage::after {
@@ -117,6 +118,7 @@
   }
 
   .rider {
+    height: 112vh;
     height: 112svh;
     min-height: 820px;
   }
@@ -169,6 +171,7 @@
   }
 
   .duo {
+    min-height: 80vh;
     min-height: 80svh;
     padding: 12vw 0 14vw;
   }
@@ -275,6 +278,7 @@
     -webkit-text-stroke-width: 2.5px;
   }
   .crew-titles {
+    bottom: 6vh;
     bottom: 6svh;
     gap: 16px;
   }
@@ -321,7 +325,9 @@
     transform: translateX(-50%);
   }
   .crew-deck {
+    width: calc(min(52vh, 620px) * 9 / 16);
     width: calc(min(52svh, 620px) * 9 / 16);
+    height: min(52vh, 620px);
     height: min(52svh, 620px);
   }
 
@@ -395,10 +401,13 @@
   }
 
   .site-foot {
+    min-height: 92vh;
     min-height: 92svh;
+    padding-top: clamp(64px, 9vh, 96px);
     padding-top: clamp(64px, 9svh, 96px);
   }
   .foot-word {
+    font-size: clamp(56px, min(24vw, 26vh), 240px);
     font-size: clamp(56px, min(24vw, 26svh), 240px);
   }
   .foot-deco--star {
@@ -441,6 +450,7 @@
   .menu-sunset {
     top: 44%;
     width: min(78vw, 62vh);
+    height: min(78vw, 62vh);
   }
   .player-body {
     display: none;
@@ -527,6 +537,7 @@
   }
 
   .hero {
+    height: 150vh;
     height: 150svh;
   }
   .hero-deco--donut {
@@ -551,6 +562,7 @@
   }
 
   .intro {
+    min-height: 88vh;
     min-height: 88svh;
     padding: 12vh 0 10vh;
   }
@@ -577,6 +589,7 @@
   }
 
   .rider {
+    height: 96vh;
     height: 96svh;
     min-height: 640px;
   }
@@ -622,6 +635,7 @@
   }
 
   .duo {
+    min-height: 64vh;
     min-height: 64svh;
     padding: 16vw 0 18vw;
   }
@@ -704,6 +718,7 @@
     -webkit-text-stroke-width: 0.025em;
   }
   .crew-titles {
+    bottom: 7vh;
     bottom: 7svh;
     gap: 10px;
   }
@@ -808,7 +823,9 @@
   }
 
   .site-foot {
+    min-height: 86vh;
     min-height: 86svh;
+    padding: clamp(64px, 11vh, 88px) 5vw 20px;
     padding: clamp(64px, 11svh, 88px) 5vw 20px;
   }
   .foot-main {
@@ -855,6 +872,7 @@
     width: 16vw;
   }
   .foot-word {
+    font-size: clamp(60px, min(33vw, 30vh), 150px);
     font-size: clamp(60px, min(33vw, 30svh), 150px);
   }
 
@@ -884,6 +902,7 @@
   .menu-sunset {
     top: 38%;
     width: min(86vw, 44vh);
+    height: min(86vw, 44vh);
   }
   .player-menu {
     padding: 15vh 0 10vh;
@@ -946,13 +965,43 @@
     font-size: 10vw;
   }
   .crew-titles {
+    bottom: 4vh;
     bottom: 4svh;
   }
   .crew-deck {
+    height: min(54vh, 620px);
     height: min(54svh, 620px);
+    width: calc(min(54vh, 620px) * 9 / 16);
     width: calc(min(54svh, 620px) * 9 / 16);
   }
   .tape-deck {
     margin-bottom: clamp(60px, 12vh, 140px);
+  }
+}
+
+/* aspect-ratio fallbacks for Safari / iOS before 15: give each fixed-ratio
+   box the height its width already implies. */
+@supports not (aspect-ratio: 1 / 1) {
+  @media (max-width: 1023px) {
+    .duo-card {
+      height: calc(40vw * 906 / 634);
+    }
+    .look-media {
+      height: 62vw;
+    }
+    .maker-photo img {
+      height: calc((min(500px, 46vw) - 20px) * 5 / 4);
+    }
+  }
+  @media (max-width: 600px) {
+    .duo-card {
+      height: calc(47vw * 906 / 634);
+    }
+    .look-media {
+      height: 78vw;
+    }
+    .maker-photo img {
+      height: calc((min(500px, 52vw) - 14px) * 5 / 4);
+    }
   }
 }

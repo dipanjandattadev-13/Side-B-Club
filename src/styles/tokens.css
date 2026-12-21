@@ -20,18 +20,22 @@
   --ink: #293237;
   --page: #f5f0e7;
 
-  /* derived roles ΓÇö colour-mixes and alpha only, never new literal colours */
-  --skin: color-mix(in srgb, var(--orange) 46%, var(--beige));
-  --ink-06: color-mix(in srgb, var(--ink) 6%, transparent);
-  --ink-10: color-mix(in srgb, var(--ink) 10%, transparent);
-  --ink-16: color-mix(in srgb, var(--ink) 16%, transparent);
-  --ink-25: color-mix(in srgb, var(--ink) 25%, transparent);
-  --ink-45: color-mix(in srgb, var(--ink) 45%, transparent);
-  --page-14: color-mix(in srgb, var(--page) 14%, transparent);
-  --page-20: color-mix(in srgb, var(--page) 20%, transparent);
-  --page-55: color-mix(in srgb, var(--page) 55%, transparent);
-  --shadow-soft: color-mix(in srgb, var(--ink) 22%, transparent);
-  --shadow-lift: color-mix(in srgb, var(--ink) 38%, transparent);
+  /* derived roles — colour-mixes and alpha only, never new literal colours.
+     Static equivalents come first so browsers without color-mix() (Safari /
+     iOS before 16.2) resolve every token instead of falling back to black.
+     The @supports block below restores the live colour-mix derivations on
+     modern browsers, so the palette above stays the single source of truth. */
+  --skin: rgb(229, 190, 155); /* 46% orange + 54% beige */
+  --ink-06: rgba(41, 50, 55, 0.06);
+  --ink-10: rgba(41, 50, 55, 0.1);
+  --ink-16: rgba(41, 50, 55, 0.16);
+  --ink-25: rgba(41, 50, 55, 0.25);
+  --ink-45: rgba(41, 50, 55, 0.45);
+  --page-14: rgba(245, 240, 231, 0.14);
+  --page-20: rgba(245, 240, 231, 0.2);
+  --page-55: rgba(245, 240, 231, 0.55);
+  --shadow-soft: rgba(41, 50, 55, 0.22);
+  --shadow-lift: rgba(41, 50, 55, 0.38);
 
   /* type */
   --font-sans: 'Roboto Flex', 'Roboto Flex Fallback', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
@@ -53,6 +57,22 @@
   --section-accent: var(--ink);
   --focus-ring: var(--ink);
   --grid-line: var(--ink-10);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  :root {
+    --skin: color-mix(in srgb, var(--orange) 46%, var(--beige));
+    --ink-06: color-mix(in srgb, var(--ink) 6%, transparent);
+    --ink-10: color-mix(in srgb, var(--ink) 10%, transparent);
+    --ink-16: color-mix(in srgb, var(--ink) 16%, transparent);
+    --ink-25: color-mix(in srgb, var(--ink) 25%, transparent);
+    --ink-45: color-mix(in srgb, var(--ink) 45%, transparent);
+    --page-14: color-mix(in srgb, var(--page) 14%, transparent);
+    --page-20: color-mix(in srgb, var(--page) 20%, transparent);
+    --page-55: color-mix(in srgb, var(--page) 55%, transparent);
+    --shadow-soft: color-mix(in srgb, var(--ink) 22%, transparent);
+    --shadow-lift: color-mix(in srgb, var(--ink) 38%, transparent);
+  }
 }
 
 /* ==== approved section theme presets ==== */

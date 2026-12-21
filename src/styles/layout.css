@@ -59,15 +59,22 @@
    edge and a small legal colophon. Fits in one viewport at every size. */
 .site-foot {
   position: relative;
+  min-height: 100vh;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding: clamp(72px, 9vh, 112px) var(--gutter) clamp(18px, 2.6vh, 34px);
   padding: clamp(72px, 9svh, 112px) var(--gutter) clamp(18px, 2.6svh, 34px);
   background: var(--section-bg);
   color: var(--section-fg);
   overflow: clip;
   isolation: isolate;
+}
+@supports not (overflow: clip) {
+  .site-foot {
+    overflow: hidden;
+  }
 }
 /* Slanted diamond-grid graphic: two crossing sets of cream hairlines
    clipped into a wide diagonal band running behind the wordmark. */
@@ -113,6 +120,7 @@
   font-variation-settings:
     'wdth' 78,
     'wght' 800;
+  font-size: clamp(56px, min(17vw, 26vh), 320px);
   font-size: clamp(56px, min(17vw, 26svh), 320px);
   line-height: 0.78;
   letter-spacing: -0.028em;
@@ -191,6 +199,7 @@ html.is-reduced-motion .foot-word-note {
   flex-wrap: wrap;
   justify-content: center;
   gap: clamp(12px, 1.8vw, 24px);
+  margin-top: clamp(18px, 4vh, 40px);
   margin-top: clamp(18px, 4svh, 40px);
 }
 .foot-links .nav-pill {
@@ -200,6 +209,7 @@ html.is-reduced-motion .foot-word-note {
 }
 .foot-note {
   max-width: 86ch;
+  margin: clamp(12px, 1.8vh, 20px) 0 0;
   margin: clamp(12px, 1.8svh, 20px) 0 0;
   text-align: center;
   text-wrap: balance;
